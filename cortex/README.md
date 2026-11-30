@@ -49,11 +49,7 @@ Cortex uses ohm's words. A **block** is one unit of thought, and a published one
 node bin/cortex.mjs init ~/cortex
 ```
 
-Then connect an agent to it over MCP, with this as the server's command. When it connects, the agent is told to call `cortex_start`, which returns the cortex's playbook. It can also read the cortex's files as `cortex://` resources; secrets and birthdate are never served. In Claude Code, the `start` prompt appears as a slash command for beginning a session from your cortex.
-
-```bash
-node /path/to/cortex/bin/cortex.mjs mcp ~/cortex
-```
+The cortex is memory and observations, in this folder. Agents no longer connect to it directly: they keep memory and observations in the person's space on the ohm service, through its `/mcp` (ohm-onboarding, `docs/space-and-agents.md`), and the app reads this folder through `ohm serve`. The person works with it from the command line:
 
 | Command | Who runs it | What it does |
 | --- | --- | --- |
@@ -69,49 +65,15 @@ node /path/to/cortex/bin/cortex.mjs mcp ~/cortex
 | `cortex observations [dir] [--about <id>] [--json]` | The person | Lists what agents observed, newest first |
 | `cortex observe <text> [dir] [--about <ids>] [--settles <ids>] [--pin]` | The person | Writes an observation of their own; with `--settles`, the decision that settles flags marked `needs: curator` |
 | `cortex forget <id> [dir]` | The person | Removes an observation; it is kept in history |
-| `cortex mcp [dir]` | An agent | Serves the fourteen `cortex_*` tools over standard input and output |
-| `cortex serve [dir] [--port 8765] [--host 127.0.0.1]` | The person | Serves the same tools over HTTP at `/mcp`, for clients that connect to a server |
-| `cortex token [dir] [--replace]` | The person | Makes the token HTTP clients sign in with, saves it in `agents/secrets/mcp-token`, and prints it once |
 | `cortex approve <skill> [dir]` | The person | Moves a skill an agent proposed into `skills/` |
 | `cortex event <text> [dir]` | A host | Records something from outside as an observation by the host |
-| `cortex hook <moment> [dir] --agent <name>` | Claude Code or Codex, as a hook | Answers `session-start`, `prompt`, `stop` or `session-end` from the folder: the playbook, the profile, the observations and the open dead ends near its folder at the start; once a session, from the second turn, a request to write down what it learned; nothing at the end. Exits 0 and writes nothing on any error |
-| `cortex install-hooks claude-code\|codex` | The person | Prints the hooks to add to that client's settings. Writes nothing |
 | `cortex history [dir] [--node <node>] [--since <seq or date>] [--actor <name>] [--json]` | The person | Lists every change and save, with who made each |
 | `cortex as-of <node> <save, date or seq> [dir]` | The person | Prints a node as it was then, such as `observation/<id>` or `profile` |
 | `cortex save <name> <note> [dir]` | The person | Names this point in history. Changes nothing |
 | `cortex restore <node> <version> [dir] [--reason <why>]` | The person | Brings a node back to an earlier version, as a new change |
 | `cortex revert <change> [dir] [--reason <why>]` | The person | Undoes one change, an agent's or their own, as a new change |
 
-An agent writes and finds observations (`cortex_observe`, `cortex_recall`), proposes profile lines, skills and tools, has the same history views as tools (`cortex_history`, `cortex_as_of`, `cortex_save`), restores and reverts what it may write (`cortex_restore`, `cortex_revert`), and records each task it finishes or gives up, with its dead ends, with `cortex_session`.
-
-### Over HTTP
-
-For a client that connects to a server rather than starting one, such as a coding agent on another machine. Make a token, then serve:
-
-```bash
-node bin/cortex.mjs token ~/cortex      # prints the token once; it is kept in agents/secrets/mcp-token
-node bin/cortex.mjs serve ~/cortex      # http://127.0.0.1:8765/mcp
-```
-
-Every request must carry `Authorization: Bearer <token>`, or it is answered 401. `cortex serve` binds to 127.0.0.1 unless given `--host`, and with no token it refuses any other host. It does not do TLS: to reach it from another machine, put it behind something that does. Restart it after `cortex token --replace`.
-
-Claude Code:
-
-```bash
-claude mcp add --transport http cortex http://127.0.0.1:8765/mcp --header "Authorization: Bearer $CORTEX_TOKEN"
-```
-
-Codex, in `~/.codex/config.toml`:
-
-```toml
-[mcp_servers.cortex]
-url = "http://127.0.0.1:8765/mcp"
-http_headers = { Authorization = "Bearer <token>" }
-```
-
-ChatGPT and Claude's web connectors sign in with OAuth, which is not built yet.
-
-The folder is the one named, or `CORTEX_DIR`, or `~/cortex`. Files a person edits by hand are what the agent is given next.
+The cortex no longer serves tools or hooks of its own (removed 2026-11-30; the earlier MCP server, HTTP transport and hooks adapter are at the git tag `pre-refactor`). `src/tools.mjs` stays as the module its tests use to exercise memory and observations.
 
 ## This repository
 

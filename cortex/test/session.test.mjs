@@ -50,28 +50,6 @@ test('an agent records a finished task: what was done, the changes it made, and 
   assert.equal((await journal(dir)).at(-1).outcome, 'stopped');
 });
 
-test('open dead ends are shown at the start: all of them to cortex_start, the ones near the project to the hook', async () => {
-  const dir = await fresh();
-  const codex = createTools(openCortex(dir, { actor: 'codex' }));
-  const atlas = await codex.call('cortex_session', { summary: 'Atlas work', project: '/home/sam/atlas', deadEnds: [{ tried: 'Titling by author', why: 'Filed by book', check: 'ls notes/reading' }] });
-  await codex.call('cortex_session', { summary: 'Garden work', project: '/home/sam/garden', deadEnds: [{ tried: 'Splitting the seed list', why: 'One list is easier' }] });
-
-  const start = await createTools(openCortex(dir, { actor: 'claude-code' })).call('cortex_start');
-  assert.deepEqual(start.deadEnds.map(item => [item.tried, item.agent, item.project]), [['Splitting the seed list', 'codex', '/home/sam/garden'], ['Titling by author', 'codex', '/home/sam/atlas']]);
-
-  const hook = cwd => JSON.parse(spawnSync('node', [cli, 'hook', 'session-start', dir, '--agent', 'claude-code'], { input: JSON.stringify({ session_id: 's1', cwd, hook_event_name: 'SessionStart', source: 'startup' }), encoding: 'utf8' }).stdout).hookSpecificOutput.additionalContext;
-  const near = hook('/home/sam/atlas/notes');
-  assert.match(near, /## Dead ends near this project\n\n- Titling by author: Filed by book \(check: ls notes\/reading\)/);
-  assert.doesNotMatch(near, /seed list/);
-  assert.doesNotMatch(hook('/home/sam/elsewhere'), /Dead ends/);
-
-  // A later session marks a dead end resolved; it is no longer shown.
-  await codex.call('cortex_session', { summary: 'Retitled by author after all', project: '/home/sam/atlas', resolved: [atlas.deadEnds[0]] });
-  assert.doesNotMatch(hook('/home/sam/atlas'), /Titling by author/);
-  assert.deepEqual((await openCortex(dir).deadEnds()).map(item => item.tried), ['Splitting the seed list']);
-  await assert.rejects(codex.call('cortex_session', { summary: 'x', resolved: [atlas.deadEnds[0]] }), refused('NotFound'));
-});
-
 test('an agent reverts its own change; the person reverts anyone\'s, and the agent\'s versions stay in history', async () => {
   const dir = await fresh();
   const codex = createTools(openCortex(dir, { actor: 'codex' }));

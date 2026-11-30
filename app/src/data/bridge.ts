@@ -27,7 +27,13 @@ const storage = (): Store | null => {
 }
 
 /** The bridge this browser is paired with, if any. */
+// Set when the home opened from the ohm service instead (main.tsx): for this page, nothing reads through
+// the bridge, though the pairing is kept for when `ohm serve` runs again.
+let setAside = false
+export const setBridgeAside = () => { setAside = true }
+
 export function currentBridge(store: Store | null = storage()): Bridge | null {
+  if (setAside) return null
   try {
     const held = JSON.parse(store?.getItem(KEY) ?? "null") as Partial<Bridge> | null
     const url = held?.url && bridgeAddress(held.url)

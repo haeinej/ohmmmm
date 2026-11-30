@@ -2,7 +2,6 @@
 // agents on this machine, reach the home folder through it, which a hosted page cannot otherwise do:
 //
 //   /vault/mcp      the vault's local tools (vault/mcp/local.mjs) over MCP's Streamable HTTP
-//   /cortex/mcp     the cortex's tools, the same as `cortex serve`
 //   /media/<cid>    GET an image's bytes by their CID; PUT them to make a media block in the home
 //   /vault/files    GET the home's Markdown, each file with its version
 //   /vault/file     PUT or DELETE one file, as the person, only over the version it was read at
@@ -29,7 +28,7 @@
 // learns nothing but which headers it may send. The keys:
 //
 //   agents' keys    one for each agent, made with `ohmmmm agents add <name>` and shown once. It reaches
-//                   /vault/mcp, /cortex/mcp and / only, and every session it opens is that agent,
+//                   /vault/mcp, /site/mcp and / only, and every session it opens is that agent,
 //                   whatever the agent calls itself, so grants and the journal name it truly. Only
 //                   its SHA-256 is kept (<home>/.ohmmmm/agent-keys.json).
 //   app keys        one for each browser paired with the home. It reaches everything. Only its
@@ -56,7 +55,7 @@ import { dirname, join, resolve } from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { parseArgs } from 'node:util';
 import { fileURLToPath } from 'node:url';
-import { cortexSessions, httpTransport } from '../cortex/src/http.mjs';
+import { httpTransport } from './mcp-http.mjs';
 import { createServer as mcpServer } from '../vault/mcp/protocol.mjs';
 import { createSiteTools, SITE_INSTRUCTIONS, SITE_TOOLS } from './site-mcp.mjs';
 import { moveOldTools, watchTools } from './site-tools.mjs';
@@ -91,7 +90,7 @@ export const AGENT_KEY = '.ohmmmm/agent-key';
 // The one key the bridge had before agents had keys at all. It becomes the shared agent key.
 export const OLD_TOKEN = '.ohmmmm/serve-token';
 // What an agent's key reaches; every other route is the person's, through the app.
-export const AGENT_ROUTES = ['/vault/mcp', '/cortex/mcp', '/site/mcp', '/site/activity', '/'];
+export const AGENT_ROUTES = ['/vault/mcp', '/site/mcp', '/site/activity', '/'];
 export const SITE_CONFIG = 'ohm.jsonc';
 export const MAX_IMAGE = 20 * 1024 * 1024;
 export const IMAGE_TYPES = { 'image/avif': 'avif', 'image/gif': 'gif', 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp' };
@@ -338,21 +337,6 @@ const siteSessions = (dir, fixed, callerOf, live) => req => {
     }
     live?.agentSeen(agent);
     return handle(message);
-  };
-};
-
-// Each MCP session on /cortex/mcp, as `cortex serve` makes them, for the agent the session is.
-const cortexSessionsFor = (dir, fixed, callerOf) => req => {
-  const caller = callerOf(req);
-  let inner;
-  return message => {
-    if (!inner) {
-      const named = sessionName(caller, message?.method === 'initialize' ? message : undefined, fixed);
-      if (named.refused) return refusal(message, named.refused);
-      // An agent's own key, or --agent, names every message; otherwise the cortex takes the client's name.
-      inner = cortexSessions(dir, { agent: caller?.name ?? fixed })();
-    }
-    return inner(message);
   };
 };
 
@@ -961,8 +945,8 @@ export function homeBridge({ layout, origins = [APP], DatabaseSync, agent, confi
   if (layout.site) void moveOldTools(layout.site).catch(() => {});
   const siteMcp = layout.site ? httpTransport({ open: siteSessions(layout.site, agent, callerOf, live), origins, endpoint: '/site/mcp', owner }) : null;
   let cortex;
-  const cortexReady = async () => (cortex ??= (await stat(join(layout.cortex, 'agents', 'AGENTS.md')).catch(() => null))
-    ? httpTransport({ open: cortexSessionsFor(layout.cortex, agent, callerOf), origins, endpoint: '/cortex/mcp', owner }) : undefined);
+  // Whether this home has a cortex (its memory and observations), which the app reads through /cortex/….
+  const cortexReady = async () => (cortex ??= Boolean(await stat(join(layout.cortex, 'agents', 'AGENTS.md')).catch(() => null)));
 
   const send = (res, status, body, headers = {}) => {
     if (body === undefined) return res.writeHead(status, headers).end();
@@ -1054,7 +1038,7 @@ export function homeBridge({ layout, origins = [APP], DatabaseSync, agent, confi
       if (!who) return send(res, 401, undefined, { 'WWW-Authenticate': 'Bearer' });
       callers.set(req, { ...who, reserved: known.reserved, owner: createHash('sha256').update(signed).digest('hex') });
       const url = new URL(req.url, 'http://home');
-      if (who.kind === 'agent' && !AGENT_ROUTES.includes(url.pathname)) return said(res, 403, 'This key is an agent\'s. It reaches /vault/mcp, /cortex/mcp and /site/mcp; the rest is the person\'s, through the app.');
+      if (who.kind === 'agent' && !AGENT_ROUTES.includes(url.pathname)) return said(res, 403, 'This key is an agent\'s. It reaches /vault/mcp and /site/mcp; the rest is the person\'s, through the app.');
       const mine = callers.get(req).owner;
       // When a browser was last used, noted at most once an hour, so the person can tell which are still in use.
       if (who.kind === 'app' && Date.now() - (seenAt.get(mine) ?? 0) > 3_600_000) {
@@ -1096,10 +1080,6 @@ export function homeBridge({ layout, origins = [APP], DatabaseSync, agent, confi
       }
       if (url.pathname === '/vault/mcp') return await vault(req, res);
       if (url.pathname === '/site/mcp') return siteMcp ? await siteMcp(req, res) : said(res, 404, 'This ohm has no site yet. Connect one with: ohm site connect <your repository>');
-      if (url.pathname === '/cortex/mcp') {
-        const serve = await cortexReady();
-        return serve ? await serve(req, res) : said(res, 404, 'This home has no cortex yet. Start one with: ohmmmm init <handle>');
-      }
       if (url.pathname.startsWith('/cortex/')) {
         if (!await cortexReady()) return said(res, 404, 'This home has no cortex yet. Start one with: ohmmmm init <handle>');
         if (await cortexRoute(req, res, url)) return;
@@ -1276,11 +1256,11 @@ export function homeBridge({ layout, origins = [APP], DatabaseSync, agent, confi
           home: layout.handle, vault: { scanned }, cortex: Boolean(await cortexReady()),
           // Who the key that asked is: the app, an agent by the name its key holds, or the shared agent key.
           you: who.kind === 'app' ? { app: true } : who.name ? { agent: who.name } : { agent: null, shared: true },
-          endpoints: { vault: '/vault/mcp', cortex: '/cortex/mcp', media: '/media/<cid>', files: '/vault/files', file: '/vault/file', journal: '/vault/journal', rename: '/vault/rename', visibility: '/vault/visibility', requests: '/vault/requests', publish: '/vault/publish', unpublish: '/vault/unpublish', keys: '/vault/keys', cortexParts: '/cortex/parts', cortexJournal: '/cortex/journal' },
+          endpoints: { vault: '/vault/mcp', site: '/site/mcp', media: '/media/<cid>', files: '/vault/files', file: '/vault/file', journal: '/vault/journal', rename: '/vault/rename', visibility: '/vault/visibility', requests: '/vault/requests', publish: '/vault/publish', unpublish: '/vault/unpublish', keys: '/vault/keys', cortexParts: '/cortex/parts', cortexJournal: '/cortex/journal' },
           publishing: { config: Boolean(await siteSettings(config).catch(() => null)), password: Boolean(env.ATPROTO_APP_PASSWORD) },
         });
       }
-      return said(res, 404, 'Not here. The bridge serves /vault/mcp, /cortex/mcp, /vault/files, /vault/file, /vault/journal, /vault/rename, /vault/visibility, /vault/requests, /vault/publish, /vault/unpublish, /vault/keys, /cortex/parts, /cortex/journal, /cortex/profile, /cortex/observation, /cortex/skill, /cortex/tool and /media/<cid>');
+      return said(res, 404, 'Not here. The bridge serves /vault/mcp, /site/mcp, /vault/files, /vault/file, /vault/journal, /vault/rename, /vault/visibility, /vault/requests, /vault/publish, /vault/unpublish, /vault/keys, /cortex/parts, /cortex/journal, /cortex/profile, /cortex/observation, /cortex/skill, /cortex/tool and /media/<cid>');
     } catch (problem) {
       // A refusal the vault explains (VaultProblem) is answered with its reason; anything else says nothing.
       if (!res.headersSent) said(res, problem instanceof VaultProblem ? 409 : 500, problem instanceof VaultProblem ? problem.message : 'Internal error');
@@ -1320,7 +1300,7 @@ async function printAgents(layout, port) {
   const own = await agentKeys(layout.home);
   const shared = await readText(join(layout.home, AGENT_KEY));
   const url = `http://127.0.0.1:${port}`;
-  console.log(`Agents: ${url}/vault/mcp, ${url}/cortex/mcp and ${url}/site/mcp (your website), each with its own key, which reaches only those. ${own.length ? `With keys: ${own.map(each => each.name).join(', ')}.` : 'No agent has a key yet.'} To give one: ohm agents add <name>`);
+  console.log(`Agents: ${url}/vault/mcp and ${url}/site/mcp (your website), each with its own key, which reaches only those. ${own.length ? `With keys: ${own.map(each => each.name).join(', ')}.` : 'No agent has a key yet.'} To give one: ohm agents add <name>`);
   if (shared !== undefined) console.log(`The shared agent key (${join(layout.home, AGENT_KEY)}) still opens agents' tools, and agents using it name themselves. Give each its own key, then: ohm agents remove --shared`);
 }
 
@@ -1376,7 +1356,7 @@ async function command(args) {
       const key = await addAgent(layout.home, agent, { replace: Boolean(values['new-key']) });
       const url = `http://127.0.0.1:${port}`;
       console.log(`${agent}'s key, shown only now (your home keeps only its fingerprint):\n\n  ${key}\n`);
-      console.log(`Give it to ${agent} with the bridge's MCP endpoints, ${url}/vault/mcp and ${url}/cortex/mcp, as the header Authorization: Bearer <key>. Every session it opens is ${agent}: your grants for ${agent} apply (ohm vault grant ${agent} …), and the journal says it was ${agent}.`);
+      console.log(`Give it to ${agent} with the bridge's MCP endpoints, ${url}/vault/mcp and ${url}/site/mcp, as the header Authorization: Bearer <key>. Every session it opens is ${agent}: your grants for ${agent} apply (ohm vault grant ${agent} …), and the journal says it was ${agent}.`);
       if (values['new-key']) console.log(`The key ${agent} had before no longer works.`);
       return;
     }

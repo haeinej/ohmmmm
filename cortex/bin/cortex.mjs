@@ -1,8 +1,5 @@
 #!/usr/bin/env node
 // cortex init [dir] [--account <did-or-handle>]   start a cortex in an empty folder
-// cortex mcp [dir]             serve the cortex's tools to an agent, over standard input and output
-// cortex serve [dir] [--port 8765] [--host 127.0.0.1]   serve them over HTTP, at /mcp
-// cortex token [dir] [--replace]   make the token an HTTP client signs in with, and print it once
 // cortex approve <skill> [dir] approve a skill an agent proposed
 // cortex event <text> [dir]    report something from outside, as an observation by the host (CORTEX_SOURCE)
 // cortex vault connect <folder> [dir] [--module FILE]   read the vault kept in that folder (with FILE's reader)
@@ -15,8 +12,6 @@
 // cortex observe <text> [dir] [--about <id,…>] [--settles <id,…>] [--pin]   write an observation of your own
 // cortex forget <id> [dir]          remove an observation; it is kept in history and can be restored
 // cortex migrate [dir]              bring a cortex made before docs/model.md to profile and observations
-// cortex hook <moment> [dir] --agent <name>   answer a Claude Code or Codex hook: session-start, prompt, stop, session-end
-// cortex install-hooks claude-code|codex      print the hooks to add; writes nothing
 // cortex history [dir] [--node <path>] [--since <seq|date>] [--actor <name>] [--json]   what changed, and who changed it
 // cortex as-of <node> <save|date|seq> [dir]     a node of the cortex as it was then
 // cortex save <name> <note> [dir]              name this point in history, to read the cortex as it was here; changes nothing
@@ -27,16 +22,9 @@ import { randomUUID } from 'node:crypto';
 import { homedir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { readFileSync } from 'node:fs';
 import { Refused } from '../src/core.mjs';
 import { defaultCortex } from '../../home/home.mjs';
-import { runHook, SNIPPETS } from '../src/adapter.mjs';
 import { agentName, initCortex, openCortex } from '../src/folder.mjs';
-import { createServer, serve } from '../src/protocol.mjs';
-import { cortexSessions, ENDPOINT, httpTransport, listen, makeToken, readToken } from '../src/http.mjs';
-import { createTools, INSTRUCTIONS, TOOLS } from '../src/tools.mjs';
-import { getPrompt, PROMPTS } from '../src/prompts.mjs';
-import { createResources } from '../src/resources.mjs';
 import { cortexStatus } from '../src/status.mjs';
 
 const template = fileURLToPath(new URL('../template', import.meta.url));
@@ -60,45 +48,6 @@ try {
     if (at >= 0 && !account) throw new Refused('InvalidRequest', 'Give --account a DID or a handle');
     const { dir } = await initCortex(folder(rest[0]), template, { account });
     console.log(`A cortex was started in ${dir}`);
-  } else if (command === 'mcp') {
-    const dir = folder(rest[0]);
-    // The agent is named by what connects, so each save says which agent made it.
-    // An agent is named by what connects, and can never take the person's or the account's name.
-    let agent = agentName(process.env.CORTEX_AGENT);
-    // Made at the first call, once the agent has said its name.
-    // Resources only read, so they are served the same to every agent.
-    const resources = createResources(openCortex(dir, { actor: agent }));
-    // The instructions only send an agent to cortex_start, which returns the playbook from the folder.
-    await serve(createServer({ tools: () => createTools(openCortex(dir, { actor: agent })), list: TOOLS, resources, prompts: { list: PROMPTS, get: getPrompt }, instructions: INSTRUCTIONS, onClient: name => { agent = agentName(process.env.CORTEX_AGENT ?? name); } }), process.stdin, process.stdout);
-  } else if (command === 'serve') {
-    const option = (flag, fallback) => {
-      const at = rest.indexOf(flag);
-      if (at < 0) return fallback;
-      const [, value] = rest.splice(at, 2);
-      if (!value) throw new Refused('InvalidRequest', `Give ${flag} a value`);
-      return value;
-    };
-    const host = option('--host', '127.0.0.1');
-    const port = Number(option('--port', '8765'));
-    if (!Number.isInteger(port) || port < 0 || port > 65535) throw new Refused('InvalidRequest', 'Give --port a number from 0 to 65535');
-    const dir = folder(rest[0]);
-    const token = await readToken(dir);
-    // Without a token anything that can reach the port could read the cortex, so it serves only this machine.
-    if (!token && host !== '127.0.0.1') throw new Refused('InvalidRequest', `There is no token, so cortex serves only 127.0.0.1, this machine. To serve on ${host}, where other machines can reach it, run cortex token first: every client must then sign in with it.`);
-    const server = await listen(httpTransport({ open: cortexSessions(dir, { agent: process.env.CORTEX_AGENT }), token }), { port, host }).catch(problem => {
-      if (problem.code === 'EADDRINUSE') throw new Refused('InvalidRequest', `Port ${port} on ${host} is in use. Pick another with --port.`);
-      throw problem;
-    });
-    const where = `http://${host.includes(':') ? `[${host}]` : host}:${server.address().port}${ENDPOINT}`;
-    console.log(`Serving the cortex in ${dir} at ${where}`);
-    console.log(token ? 'Clients sign in with the token in agents/secrets/mcp-token.' : 'There is no token: anything on this machine can connect. Run cortex token to require one.');
-  } else if (command === 'token') {
-    const replace = rest.includes('--replace');
-    const dir = folder(rest.filter(arg => arg !== '--replace')[0]);
-    const token = await makeToken(dir, { replace });
-    // The one time the token is shown. It is kept in agents/secrets/mcp-token, which git never takes.
-    console.log(token);
-    console.error(`Saved in ${join(dir, 'agents', 'secrets', 'mcp-token')}. Give it to an HTTP client as Authorization: Bearer <token>.${replace ? ' The old token no longer works once cortex serve is restarted.' : ''}`);
   } else if (command === 'approve' && rest[0]) {
     const done = await openCortex(folder(rest[1])).approveSkill(rest[0]);
     console.log(`${done.name} is approved, and is now in skills/`);
@@ -160,16 +109,6 @@ try {
     else for (const kind of [...new Set(items.map(item => item.kind))]) {
       for (const item of items.filter(item => item.kind === kind)) console.log(`${kind}: ${item.what} — ${item.clear}`);
     }
-  } else if (command === 'hook') {
-    // A hook never fails the session: whatever happens, it exits 0, and writes nothing on an error.
-    const at = rest.indexOf('--agent');
-    const agent = at >= 0 ? rest.splice(at, 2)[1] : undefined;
-    await runHook(rest[0], { dir: folder(rest[1]), agent, stdin: process.stdin, stdout: process.stdout });
-    process.exit(0);
-  } else if (command === 'install-hooks' && Object.hasOwn(SNIPPETS, rest[0])) {
-    const { file, where } = SNIPPETS[rest[0]];
-    console.error(`${where} The commands run \`cortex\` (npm link this folder) on the cortex in CORTEX_DIR, or ~/cortex. Set CORTEX_AGENT=${rest[0]} for the MCP server too, so its observations are named for it. Nothing was written.`);
-    process.stdout.write(readFileSync(fileURLToPath(new URL(`../hooks/${file}`, import.meta.url)), 'utf8'));
   } else if (command === 'history') {
     const json = rest.includes('--json');
     if (json) rest.splice(rest.indexOf('--json'), 1);
@@ -201,7 +140,7 @@ try {
     const done = await openCortex(folder(rest[1]), { actor: 'member' }).revert({ change: rest[0], reason });
     console.log(`Change ${rest[0]} is undone: ${done.node} is back as it was. What it replaced is kept.`);
   } else {
-    console.log('cortex init [dir] [--account <did>] | mcp [dir] | serve [dir] [--port 8765] [--host 127.0.0.1] | token [dir] [--replace] | vault connect <folder> [dir] [--module <file>] | vault [dir] | profile [dir] | account <did|handle> [dir] | accept <id> [dir] | decline <id> [dir] | observations [dir] [--about <id>] [--json] | observe <text> [dir] [--about <ids>] [--settles <ids>] [--pin] | forget <id> [dir] | migrate [dir] | approve <skill> [dir] | event <text> [dir] | status [dir] [--json] | hook <moment> [dir] --agent <name> | install-hooks claude-code|codex | history [dir] [--node <path>] [--since <seq|date>] [--actor <name>] [--json] | as-of <node> <save|date|seq> [dir] | save <name> <note> [dir] | restore <node> <version> [dir] [--reason <why>] | revert <change> [dir] [--reason <why>]');
+    console.log('cortex init [dir] [--account <did>] | vault connect <folder> [dir] [--module <file>] | vault [dir] | profile [dir] | account <did|handle> [dir] | accept <id> [dir] | decline <id> [dir] | observations [dir] [--about <id>] [--json] | observe <text> [dir] [--about <ids>] [--settles <ids>] [--pin] | forget <id> [dir] | migrate [dir] | approve <skill> [dir] | event <text> [dir] | status [dir] [--json] | history [dir] [--node <path>] [--since <seq|date>] [--actor <name>] [--json] | as-of <node> <save|date|seq> [dir] | save <name> <note> [dir] | restore <node> <version> [dir] [--reason <why>] | revert <change> [dir] [--reason <why>]');
     process.exitCode = command ? 1 : 0;
   }
 } catch (problem) {
