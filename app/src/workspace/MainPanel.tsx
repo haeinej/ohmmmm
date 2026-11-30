@@ -17,8 +17,8 @@ import { ProfileView } from "@/site/ProfileView"
 import type { Unit } from "@/data/units"
 
 /**
- * No home open: the home is the folder on this computer, opened through its bridge. Run `ohm serve` in
- * it, and open the pairing link it prints in this browser, once.
+ * No home open: sign in to ohm to open your space on the ohm service, or open the folder on this
+ * computer through its bridge (`ohm serve`, then the pairing link it prints, once).
  */
 export function OpenHome() {
   return (
@@ -26,7 +26,7 @@ export function OpenHome() {
       <EmptyHeader>
         <EmptyTitle>Open your home</EmptyTitle>
         <EmptyDescription>
-          Your home is the folder <code>ohm.&lt;your handle&gt;</code> on this computer. In it, run <code>ohm serve</code>, then open the pairing link it prints in this browser. Already paired? Run <code>ohm serve</code>, then reload.
+          <a className="underline" href="/signin">Sign in to ohm</a> to open your space. Or open the folder <code>ohm.&lt;your handle&gt;</code> on this computer: in it, run <code>ohm serve</code>, then open the pairing link it prints in this browser.
         </EmptyDescription>
       </EmptyHeader>
     </Empty>

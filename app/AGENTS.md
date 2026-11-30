@@ -59,7 +59,12 @@ The app is where ohm's **user flows** are designed and built. Every flow has two
 
 ## Where the home is
 
-The app opens one home: the folder `ohm.<handle>` on this computer, through its bridge (`ohm serve`, ../docs/serve.md), once this browser is paired. There is no sign-in, no online home and no friends or connections screen in the app; an unpaired browser sees **Open your home**. Don't add a way to a home that goes around the bridge. The vault service (vault/service) and its MCP tools are separate and stay.
+The app opens one home, in this order:
+
+1. **The folder `ohm.<handle>` on this computer**, through its bridge (`ohm serve`, ../docs/serve.md), when this browser is paired with it (`src/data/local-source.ts`).
+2. **The person's space on the ohm service**, when they are signed in to ohm on this origin (`src/data/space-source.ts`): a grant from the account app's `/api/account/workspace-grant`, then `/xrpc/com.ohmmmm.space.*` (ohm-onboarding, docs/space-and-agents.md). A paired bridge that does not answer is set aside for the page, and the space opens instead.
+
+With neither, the app shows **Open your home**. There is no friends or connections screen. On the service, friends-only blocks, pictures, moving a channel and publishing to the PDS say plainly that they are not there yet; the cortex is memory and observations. In development, Vite sends `/xrpc`, `/api` and `/mcp` to `OHM_SERVICE` (default `http://127.0.0.1:8787`, ohm-onboarding's `npm run dev`).
 
 ## Running it
 

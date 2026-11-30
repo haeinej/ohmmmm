@@ -1,93 +1,21 @@
-// MCP over HTTP: the Streamable HTTP transport, around the same handler `cortex mcp` serves over
-// standard input and output. It follows the transport of the initialize-based revisions
-// (2025-06-18, the newest that src/protocol.mjs negotiates, and 2025-11-25), which is what clients
-// that begin with `initialize` speak:
+// MCP over HTTP for `ohm serve`'s agent endpoints (/vault/mcp, /site/mcp): the Streamable HTTP
+// transport of the initialize-based revisions (2025-06-18, 2025-03-26, 2024-11-05):
 // https://modelcontextprotocol.io/specification/2025-06-18/basic/transports#streamable-http
 //
-// - One endpoint, /mcp. Each JSON-RPC message is its own POST, and a request is answered with one
-//   JSON object. This server never sends a request of its own, so it offers no event stream: GET
-//   is answered 405, which the specification allows.
-// - `initialize` starts a session and its answer carries an Mcp-Session-Id header. Every later
-//   message must carry it: without one the answer is 400, with an unknown one 404, which tells the
-//   client to initialize again. DELETE ends a session.
-// - Each session has its own tools, so a cortex_forget confirmation stays in the session it was
-//   issued in, and its own agent name, from that session's `initialize`.
-// - With a token, every request needs `Authorization: Bearer <token>`, or it is answered 401 and
-//   nothing else. An Origin header that is not this machine is answered 403, against DNS rebinding.
-import { createHash, randomBytes, randomUUID, timingSafeEqual } from 'node:crypto';
-import { chmod, link, readFile, rename, rm, stat, writeFile } from 'node:fs/promises';
+// - Each JSON-RPC message is its own POST, and a request is answered with one JSON object. GET is
+//   answered 405: this server never sends a request of its own.
+// - `initialize` starts a session, named in the Mcp-Session-Id header of its answer. A later message
+//   without one is answered 400, with an unknown one 404. DELETE ends a session.
+// - With a token, every request needs `Authorization: Bearer <token>`. An Origin header that is not
+//   this machine, or one of `origins`, is answered 403, against DNS rebinding.
+// Moved here from the cortex (cortex/src/http.mjs) when the cortex stopped serving MCP of its own.
+import { createHash, randomUUID, timingSafeEqual } from 'node:crypto';
 import { createServer as createHttpServer } from 'node:http';
-import { join } from 'node:path';
-import { Refused } from './core.mjs';
-import { agentName, openCortex } from './folder.mjs';
-import { getPrompt, PROMPTS } from './prompts.mjs';
-import { createServer } from './protocol.mjs';
-import { createResources } from './resources.mjs';
-import { createTools, INSTRUCTIONS, TOOLS } from './tools.mjs';
 
 export const ENDPOINT = '/mcp';
-// The versions src/protocol.mjs negotiates. A request naming any other in MCP-Protocol-Version is refused.
 const VERSIONS = ['2025-06-18', '2025-03-26', '2024-11-05'];
 const LIMIT = 4 * 1024 * 1024;
 const LOOPBACK = ['localhost', '127.0.0.1', '[::1]'];
-
-// The token lives with the other secrets: git never takes agents/secrets/, and no tool reads it.
-export const tokenPath = dir => join(dir, 'agents', 'secrets', 'mcp-token');
-
-// Makes a new token and writes it. An existing one is replaced only when asked, and is not kept:
-// an old secret has no use, and a copy of it anywhere is one more place to leak from.
-export async function makeToken(dir, { replace = false } = {}) {
-  const secrets = join(dir, 'agents', 'secrets');
-  if (!(await stat(secrets).catch(() => null))?.isDirectory()) throw new Refused('NotFound', `${dir} is not a cortex: it has no agents/secrets/. Start one with cortex init.`);
-  const token = randomBytes(32).toString('base64url');
-  const path = tokenPath(dir);
-  if (!replace && await stat(path).catch(() => null)) throw new Refused('NameTaken', 'This cortex already has a token. To make a new one, and stop the old one working, run cortex token --replace.');
-  // Written whole to a new file only the person can read, then moved over the old one, so a
-  // replaced token never keeps the old file's permissions and is never half written.
-  const fresh = join(secrets, `.mcp-token-${randomUUID()}.tmp`);
-  try {
-    await writeFile(fresh, `${token}\n`, { mode: 0o600, flag: 'wx' });
-    await chmod(fresh, 0o600);
-    if (replace) await rename(fresh, path);
-    else await link(fresh, path).finally(() => rm(fresh, { force: true }));
-  } catch (problem) {
-    await rm(fresh, { force: true });
-    if (problem.code === 'EEXIST') throw new Refused('NameTaken', 'This cortex already has a token. To make a new one, and stop the old one working, run cortex token --replace.');
-    throw problem;
-  }
-  return token;
-}
-
-// The token, or null when there is none.
-export async function readToken(dir) {
-  let content;
-  try {
-    content = await readFile(tokenPath(dir), 'utf8');
-  } catch (problem) {
-    if (problem.code === 'ENOENT') return null;
-    throw problem;
-  }
-  const token = content.trim();
-  if (!token) throw new Refused('InvalidRequest', `${tokenPath(dir)} is empty. Make a token with cortex token --replace.`);
-  return token;
-}
-
-// What each new session is served: the same tools, resources and prompts as `cortex mcp`, made
-// for the agent this session's initialize names. `agent`, when given, names every session.
-export function cortexSessions(dir, { agent: fixed } = {}) {
-  return () => {
-    let agent = agentName(fixed);
-    const cortex = () => openCortex(dir, { actor: agent });
-    return createServer({
-      tools: () => createTools(cortex()),
-      list: TOOLS,
-      resources: { list: () => createResources(cortex()).list(), read: uri => createResources(cortex()).read(uri) },
-      prompts: { list: PROMPTS, get: getPrompt },
-      instructions: INSTRUCTIONS,
-      onClient: name => { agent = agentName(fixed ?? name); },
-    });
-  };
-}
 
 const digest = value => createHash('sha256').update(value).digest();
 const failure = (id, code, message) => ({ jsonrpc: '2.0', id, error: { code, message } });

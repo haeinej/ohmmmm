@@ -104,10 +104,10 @@ test("each agent has a key of its own, which reaches only MCP; no key is kept in
   await assert.rejects(addAgent(layout.home, 'Helper'), /too easily taken for helper/);
   await assert.rejects(stat(join(layout.home, AGENT_KEY)), { code: 'ENOENT' }, 'no shared key is made');
 
-  // An agent's key opens the vault's and the cortex's tools, and nothing of the person's.
+  // An agent's key opens the vault's tools, and nothing of the person's. The cortex serves no tools of its own.
   assert.deepEqual((await call('GET', '/', { headers: asAgent })).json.you, { agent: 'helper' });
   assert.equal((await mcp('/vault/mcp', 'helper')).init.status, 200);
-  assert.equal((await mcp('/cortex/mcp', 'helper')).init.status, 200);
+  assert.equal((await call('POST', '/cortex/mcp', { headers: { ...asAgent, 'Content-Type': 'application/json' }, body: '{}' })).status, 403);
   const json = { ...asAgent, 'Content-Type': 'application/json' };
   for (const [method, path, headers, body] of [
     ['GET', '/vault/files'], ['GET', '/vault/journal'], ['GET', '/vault/requests'], ['GET', `/media/b${'a'.repeat(58)}`],
@@ -126,7 +126,6 @@ test("each agent has a key of its own, which reaches only MCP; no key is kept in
   // The app's key opens everything, MCP included.
   assert.deepEqual((await call('GET', '/', { headers: signed })).json.you, { app: true });
   assert.equal((await call('GET', '/vault/files', { headers: signed })).status, 200);
-  assert.equal((await mcp('/cortex/mcp', 'app', token)).init.status, 200);
 
   // Another browser, paired while the bridge runs, is let in at once.
   const second = await pairApp(layout.home);
@@ -206,10 +205,6 @@ test("an agent is the agent its key says, whatever it calls itself, and its sess
   assert.equal(borrowed.status, 404);
   assert.equal((await vault.send('tools/list')).status, 200, 'its own key still can');
 
-  const cortex = await mcp('/cortex/mcp', 'Claude Code');
-  assert.ok(cortex.session);
-  const tools = await cortex.send('tools/list');
-  assert.ok(tools.json.result.tools.some(tool => tool.name === 'cortex_start'));
   assert.ok((await stat(join(layout.cortex, 'agents', 'AGENTS.md'))).isFile());
 });
 
@@ -243,7 +238,6 @@ test('a home whose bridge had one key for everyone keeps it for agents that name
   assert.ok((await initialize('cursor')).json.result);
   const taken = await initialize('Claude Code');
   assert.match(taken.json.error.message, /claude-code has a key of its own/);
-  assert.match((await ask('POST', '/cortex/mcp', { jsonrpc: '2.0', id: 1, method: 'initialize', params: { protocolVersion: '2025-06-18', clientInfo: { name: 'CLAUDE-CODE' } } })).json.error.message, /claude-code has a key of its own/);
   // Once each agent has its own, the shared key can go.
   await removeSharedAgentKey(layout.home);
   assert.equal((await ask('GET', '/')).status, 401);
@@ -300,7 +294,7 @@ test('ohmmmm serve starts inside a home and prints the link that pairs the app',
   t.after(() => { try { process.kill(-child.pid); } catch {} });
   const printed = await new Promise((done, fail) => {
     let out = '';
-    child.stdout.on('data', chunk => { out += chunk; if (out.includes('/cortex/mcp')) done(out); });
+    child.stdout.on('data', chunk => { out += chunk; if (out.includes('/site/mcp')) done(out); });
     child.on('exit', code => fail(new Error(`exited ${code}: ${out}`)));
   });
   // The link holds a key for this browser; the home keeps only its hash, and agents get their own.
