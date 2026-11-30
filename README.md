@@ -71,6 +71,6 @@ This repository joins three projects with their full histories. The original `ha
 
 ## Status
 
-**2026-11-30: cut down for production.** The Cloudflare vault service, friends and connections, mail, the curator, the Astro loader, Cirrus hosting and the mirror were removed; their code is at the git tag `pre-refactor`, and old plans and handoffs are in [docs/archive/](docs/archive/). The person's space is moving to the ohm service in [ohm-onboarding](https://github.com/haeinej/ohm-onboarding), with agent keys checked by that service; this repository keeps the app, the local bridge and the file format.
+**2026-11-30: cut down for production.** The Cloudflare vault service, friends and connections, mail, the curator, the Astro loader, Cirrus hosting and the mirror were removed; their code, old plans and handoffs are at the git tag `pre-refactor`. The person's space is moving to the ohm service in [ohm-onboarding](https://github.com/haeinej/ohm-onboarding), with agent keys checked by that service; this repository keeps the app, the local bridge and the file format.
 
 - The [app](app/) runs on sample data, or, paired with `ohmmmm serve`, on the person's own home: the feed, the site canvas, the vault and the cortex ([docs/serve.md](docs/serve.md)).

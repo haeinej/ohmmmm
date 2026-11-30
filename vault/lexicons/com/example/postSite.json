@@ -1,6 +1,6 @@
 {
   "lexicon": 1,
-  "id": "com.haeinjung.postSite",
+  "id": "com.example.postSite",
   "description": "This site's own optional fields for a post. The shared post schema is fixed; anything it has no place for is declared here and saved under the post's `site` field. Other software ignores it, and the shared pages do not show it.",
   "defs": {
     "main": {

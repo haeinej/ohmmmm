@@ -1,6 +1,6 @@
 # Vault folder format: agent reference
 
-Human guide: [docs/vault-format.md](../vault-format.md). Design and what comes next: [plans/vault.md](../../../docs/archive/vault-plans/vault.md).
+Human guide: [docs/vault-format.md](../vault-format.md). Design and what comes next: plans/vault.md (kept at the tag `pre-refactor`).
 
 ## Purpose and boundary
 
@@ -26,7 +26,7 @@ Agent writes, grants, history, lint and `vault_where` are tested in [agent-write
 
 - `readNode(path, text) -> { node, problems } | null`. Problems are sentences for the author; a node is still returned where possible. Unknown properties are kept in `node.properties`.
 - `nodeFile(node) -> { path, text }`. It throws `VaultProblem` for a node it cannot write. Invariant: `readNode(nodeFile(n).path, nodeFile(n).text).node` deep-equals `n` for any node `readNode` produced. `kind` is written only when it was given, differs from `inferKind(body)`, or is needed so a block that writes `visibility` and nothing in `BLOCK_ONLY` does not read back as a post file; `slug` only when it was given or differs from the file name.
-- **Visibility.** Every block node has `visibility`, one of `VISIBILITIES` (`public`, `friends`, `private`), with `DEFAULT_VISIBILITY` `private` when the file does not say. An unknown value is reported and read as private. It is written only when it was given or is not private. It decides the storage layer in [plans/encryption.md](../../../docs/archive/vault-plans/encryption.md) (not built). It replaced `intent`.
+- **Visibility.** Every block node has `visibility`, one of `VISIBILITIES` (`public`, `friends`, `private`), with `DEFAULT_VISIBILITY` `private` when the file does not say. An unknown value is reported and read as private. It is written only when it was given or is not private. It decides the storage layer in plans/encryption.md (kept at the tag `pre-refactor`) (not built). It replaced `intent`.
 - **Posts.** A file with `kind: post`, or with no `kind`, a `visibility` property and none of `origin`, `from`, `excerpt`, `by`, `status`, `created` and `updated` (`BLOCK_ONLY`), is read through `filePost` and written through `postFile` ([vault/file.mjs](../../vault/file.mjs)). `node.post` is the unchanged post object, so `postVersion` and `syncFolder` behave as before. `channels` is stored as an ordinary post property; the home channel is the label/sublabel folder; posts stay at most two folders deep.
 - **IDs** are `newNodeId()` (= `newPostId`, 13-character TID). A node without one is keyed `block:<path>` / `channel:<path>` until given one. `nodeKey(node)` gives `block:<id>`, `channel:<id|path>`, `entity:<id>` or `source:<id>`.
 - `originKind(origin)` returns `local` (`/`, `~/`, `C:\`), `drive` (`gdrive:` or `/Library/CloudStorage/GoogleDrive-`), `web`, `atproto`, or `null` (refused).
@@ -95,7 +95,7 @@ How `scan` writes the journal: after walking, and **before** the index transacti
 
 ## Former names
 
-[vault/names.mjs](../../vault/names.mjs). Pure; no disk. Plan: [renames.md](../../../docs/archive/vault-plans/renames.md), step 1.
+[vault/names.mjs](../../vault/names.mjs). Pure; no disk. Plan: renames.md (kept at the tag `pre-refactor`), step 1.
 - `formerNames(events)` → `{ channels: Map<old path, path now>, blocks: Map<nameKey(old name), file now> }`, from the vault root's `moved` and `renamed` events in order. A later event wins for a name. Chains are followed (`notes` → `journal` → `diary`), cycles stop.
   - `moved`: the file's `pathNames(from)` (the path, the file name and `slugOf` it, as `nameKey`) name the new file; a moved `_channel.md` names its folder's move.
   - `renamed`: a `from` ending in `.md` gives its `pathNames`; any other `from` with a `.md` `path` is one block name; with a folder `path` it is a channel's old path.
@@ -109,7 +109,7 @@ How `scan` writes the journal: after walking, and **before** the index transacti
 
 ## Renaming through ohm
 
-[vault/rename.mjs](../../vault/rename.mjs). Plan: [renames.md](../../../docs/archive/vault-plans/renames.md), step 2.
+[vault/rename.mjs](../../vault/rename.mjs). Plan: renames.md (kept at the tag `pre-refactor`), step 2.
 - `planRename(files, change, { paths, newId, events })` is pure. `change` is `{ channel, to }` (any `change` without `block`) or `{ block: <file path>, slug?, title?, channel? }`. It returns `{ kind, from, to, moves, folder?, writes: [{ path (after the moves), before?, after }], renamed: [{ path, from }], id? }`. With the journal's `events`, a rename whose node is no longer at `change`'s path but whose last try's `moved` events (one `at`, `via: rename`) start there is planned with those files read back at their old places: the same rename tried again after it stopped part-way.
   - **Channel:** refuses an unknown channel, a bad path, the same path, a path inside itself, or one where any file already is. Every file under it moves (`folder` is moved whole). Rewrites `channels` entries and `order` entries that are channels, and any `[[…]]`/`![[…]]` target starting with `<from>/`. Gives the channel an `id` (makes `_channel.md` if it had none). `renamed` lists the channel and every channel inside it.
   - **Block:** refuses no change, a bad slug or title, a slug another block has, or a taken path. A new slug renames the file to `<slug>.md` (and drops a `slug` property); `channel` moves it. A link is rewritten only when `blockResolver` of the vault resolves it to this block, keeping its form: slug → new slug, path → new path, file name → new name, title → new title; `|words` and `#part` are kept; file embeds (`![[x.png]]`), fenced code and code spans are not touched. `connect` entries and `order` entries naming the old slug follow. `renamed` holds the old title, and the old slug when it was a property.

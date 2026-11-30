@@ -4,7 +4,7 @@ Until now a vault held one kind of thing: posts, each filed under one label. Tha
 
 The vault now reads a folder the way Are.na arranges things. A **block** is one unit of thought. A **channel** is an ordered collection, and a block can be in as many channels as you like. **Sources** keep what came in from outside as it was, and **entities** are the people, works, places and organisations many blocks are about. Your existing posts are blocks too, so nothing you already have changes.
 
-This guide covers the file format, the other folders a vault can read, and its index. The agent tools come next; see [the plan](../../docs/archive/vault-plans/vault.md).
+This guide covers the file format, the other folders a vault can read, and its index. The agent tools come next; see the plan (kept at the tag `pre-refactor`).
 
 ## What you need, and why
 
@@ -49,7 +49,7 @@ What I used for the board review. It joins on `account_id`, not `user_id`, becau
 - **origin** is where the original lives, when it is not this file: a path on your computer (`~/…` or `/…`), a Google Drive path (`gdrive:My Drive/…`, or the folder Google Drive for desktop mounts), a web address, or an AT URI.
 - **from** names the source a block was captured from, and **excerpt** holds the exact words you kept: `excerpt: {"quote": "the words"}`.
 - **by** says who made a block (`me` or `agent:<name>`), and **status** whether it is `kept` or `archived`. An older file that still says `status: proposed` reads as an ordinary block.
-- **visibility** says which layer the block is in, and so who can read it: `private` (the default; encrypted, readable only on your devices), `friends` (readable by ohm and the friends you choose) or `public` (published). Leave it out and the block is private. See [the plan for the three layers](../../docs/archive/vault-plans/encryption.md); the storage behind them is not built yet.
+- **visibility** says which layer the block is in, and so who can read it: `private` (the default; encrypted, readable only on your devices), `friends` (readable by ohm and the friends you choose) or `public` (published). Leave it out and the block is private. See the plan for the three layers (kept at the tag `pre-refactor`); the storage behind them is not built yet.
 
 The file stays readable: SQL, Python or any other code goes in a fenced block with its language, and Obsidian's `[[links]]`, `![[embeds]]`, callouts, Mermaid diagrams and math all keep working. The vault never runs code.
 

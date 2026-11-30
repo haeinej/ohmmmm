@@ -1,6 +1,6 @@
 {
   "lexicon": 1,
-  "id": "com.haeinjung.profile",
+  "id": "com.example.profile",
   "description": "Who the site's author is. Its fields are those of Bluesky's app.bsky.actor.profile, so they can be copied either way unchanged. A site adds sections Bluesky has no field for under `site`.",
   "defs": {
     "main": {

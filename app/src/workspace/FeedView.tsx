@@ -636,7 +636,7 @@ export function FeedView() {
   }, [rev])
   const youUnit: Unit = { key: "profile:you", type: "profile", root: "profile", path: "profile/profile.md", title: profile?.name || me.name, visibility: "public" }
   const close = useCallback(() => setOpened(null), [])
-  // Zoom is how many columns, as on haeinjung.com: in for fewer and larger, out for more and smaller.
+  // Zoom is how many columns, as on a photo wall: in for fewer and larger, out for more and smaller.
   // It starts at what the window holds, and stays as you set it.
   const [count, setCount] = useState(() => columnsFor((document.querySelector("main")?.clientWidth ?? 1200) - 48))
   const zoomIn = useCallback(() => setCount(n => Math.max(FEWEST_COLUMNS, n - 1)), [])

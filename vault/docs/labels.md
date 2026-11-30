@@ -12,7 +12,7 @@ A post has three things that say where it belongs. Two are yours to name. One is
 
 Start with the labels. They are the names your website already uses for its sections, and they are the place to begin building: each label becomes a list, a page, or a part of your navigation.
 
-haeinjung.com has three sections in its navigation, so it has three labels.
+Say example.com has three sections in its navigation. Then it has three labels.
 
 | On the website | Label |
 | --- | --- |

@@ -19,7 +19,7 @@ Four steps, each one you run and read:
 
 You can also ask the curator to do this with you. It scans with the same code, shows you what it found in its home report, asks you to name each channel one at a time, shows you what it would write, and writes only into the channels you have given it, as its own private blocks.
 
-On haeinjung.com, on 25 November 2026: the scan found 8 articles (one series of 4), 467 photographs in 13 places, 8 projects and three runs of cards. With the names Writings, Photographs and Projects, the import wrote 17 channels and 483 blocks, and the check found every gallery, list and article the same. Compose wrote 4 components and 3 pages; Astro built them, and all three pages matched the originals. Changing one photograph's caption in the vault and building again changed that caption on the page.
+On a made-up site with 8 articles (one a series of 4), a few hundred photographs in 13 places and 8 projects, named Writings, Photographs and Projects, the import writes one channel per section and series and one block per article, photograph and project, and the check finds every gallery, list and article the same. Compose writes the components and pages; Astro builds them, and they match the originals. Changing one photograph's caption in the vault and building again changes that caption on the page.
 
 ## What you can rely on
 

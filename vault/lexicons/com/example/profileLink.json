@@ -1,6 +1,6 @@
 {
   "lexicon": 1,
-  "id": "com.haeinjung.profileLink",
+  "id": "com.example.profileLink",
   "description": "A link shown on the author's profile. Field for field the same as Bluesky's app.bsky.actor.link. The profile record's links field sets which links are shown, and in what order.",
   "defs": {
     "main": {
