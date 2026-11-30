@@ -53,16 +53,16 @@ export function cortexDocs(parts: CortexParts): Doc[] {
       ...base, id: `observation-${each.id}`, kind: "observation", slug: `observation-${each.id}`, title: observationTitle(each.text), body: each.text, by: each.by,
       updated: day(each.at), ...(each.about?.length ? { about: [...each.about] } : {}), ...(each.pin ? { pin: true } : {}),
     })),
-    ...parts.skills.map((each): Doc => ({ ...base, id: `skill-${each.name}`, kind: "skill", slug: `skill-${each.name}`, title: each.name, description: each.description, body: each.body.trim(), updated: day() })),
-    ...parts.tools.map((each): Doc => ({ ...base, id: `tool-${each.name}`, kind: "tool", slug: `tool-${each.name}`, title: each.name, description: each.description, on: each.on, body: each.body.trim(), updated: day() })),
   ]
+  // Skills and tools are no longer part of the cortex the app shows (2026-11-30): memory is the profile
+  // and observations. A folder that still has skills/ or tools/ keeps them on disk, unread here.
 }
 
 /** What waits for the person, from the parts. */
 export const waitingOf = (parts: CortexParts): CortexWaiting => ({
   profile: parts.proposals.map(({ id, heading, line, by, quote }) => ({ id, heading, line, by, ...(quote ? { quote } : {}) })),
-  skills: parts.proposedSkills.map(({ name, description, text, by }) => ({ name, description, text, by })),
-  tools: parts.proposedTools.map(({ name, description, by }) => ({ name, description, by })),
+  skills: [],
+  tools: [],
 })
 
 /**

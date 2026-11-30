@@ -15,9 +15,11 @@ import { forgetBridge } from "@/data/bridge"
 import { forgetPairedBrowser, homeKeys, type PairedBrowser } from "@/data/browsers"
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { SETTINGS_TABS, type SettingsTab } from "./settings-tabs"
+import { useSite } from "@/site/connect"
+import { askToOpenProfile } from "@/site/source"
 import { panelTitle } from "./Surface"
 import {
-  answerCortex, cortexWaiting, me, report, setAgentsAllowed, setAppearance, setDensity, setOffered, setSource, useWorkspace,
+  answerCortex, closeSettings, cortexWaiting, me, report, setAgentsAllowed, setAppearance, setDensity, setOffered, setSource, useWorkspace,
   type Appearance, type Density, type ToolName,
 } from "./store"
 import { cn } from "@/lib/cn"
@@ -148,25 +150,25 @@ const TOOLS: { name: ToolName; title: string; does: string; reads: boolean }[] =
 
 function Page({ tab }: { tab: SettingsTab }) {
   const { appearance, density, agentsAllowed, offered } = useWorkspace()
+  const site = useSite().connected
   switch (tab) {
     case "profile":
       return <>
         <Section title="Profile">
-          <FieldRow label="Display name">{id => <Input id={id} defaultValue={me.name} />}</FieldRow>
-          <FieldRow label="Description">{id => <Textarea id={id} defaultValue="Writes slowly. Walks in cities." />}</FieldRow>
-          <Row title="Picture" note="Square, at least 400 pixels"
-            action={<Button variant="secondary" onClick={() => notify({ message: "Not part of this wireframe", tone: "info" })}>Choose</Button>} />
-        </Section>
-        <Section title="Publishing">
-          <Row title="Your profile is public" note="You approve profile changes before they are published."
-            action={<Button onClick={() => notify({ message: "Publishing your profile asks you first; not part of this wireframe", tone: "info" })}>Review changes</Button>} />
+          {site
+            ? <Row title="Your profile page" note="Your name, picture and words, as your site and other applications show them. You approve changes before they are published."
+                action={<Button onClick={() => { closeSettings(); setTimeout(askToOpenProfile, 200) }}>Edit profile</Button>} />
+            : <>
+                <Row title="Name" note={me.name || "Not set"} />
+                {me.did && <Row title="DID" note={<code>{me.did}</code>} />}
+                <Row title="Editing your profile" note="Your profile is edited from your site. Connect your website to ohm to edit it here." />
+              </>}
         </Section>
       </>
     case "identity":
       return <Section title="Identity" intro="Your DID is the root. Its document names your handle and the server that holds your repository.">
         <Row title="DID" note={<code>{me.did}</code>} action={<Button size="icon-sm" variant="ghost" aria-label="Copy DID" onClick={() => copy(me.did)}><Icon icon={CopyIcon} size="sm" /></Button>} />
-        <Row title="Handle" note={`@${me.handle}`} action={<Button variant="secondary">Change</Button>} />
-        <Row title="Server (PDS)" note="pds.example" action={<Badge variant="secondary">Yours</Badge>} />
+        {me.handle && me.handle !== me.did && <Row title="Handle" note={`@${me.handle}`} />}
       </Section>
     case "agents":
       return <>
@@ -230,47 +232,32 @@ function Page({ tab }: { tab: SettingsTab }) {
 }
 
 /**
- * The cortex: how many of each part, and what agents proposed or asked for, waiting for the person.
- * Accepting a profile line adds it under its heading; approving a skill puts it in force. Tools
- * agents asked for are built by the person and added to tools/, so they are listed, not approved here.
+ * Memory: the profile and the observations agents wrote, and the profile lines they proposed, waiting
+ * for the person. Accepting a line adds it under its heading.
  */
 function CortexPage() {
   useWorkspace()
   const waiting = cortexWaiting()
   const count = (kind: string) => cortex.filter(c => c.kind === kind).length
-  const tools = cortex.filter(c => c.kind === "tool")
-  const answer = (kind: "profile" | "skill", id: string, yes: boolean, said: string) => {
-    answerCortex(kind, id, yes)
+  const answer = (id: string, yes: boolean, said: string) => {
+    answerCortex("profile", id, yes)
       .then(() => notify({ message: said, tone: "info" }))
-      .catch((error: unknown) => notify({ message: error instanceof Error ? error.message : "Agents did not take the answer" }))
+      .catch((error: unknown) => notify({ message: error instanceof Error ? error.message : "Your memory did not take the answer" }))
   }
-  const waits = waiting.profile.length + waiting.skills.length + waiting.tools.length
   return <>
-    <Section title="Waiting for you" intro={waits ? "What your agents proposed. Nothing changes until you answer." : "Nothing is waiting. When an agent proposes a profile line or a skill, it shows here."}>
+    <Section title="Waiting for you" intro={waiting.profile.length ? "Lines your agents proposed for your profile. Nothing changes until you answer." : "Nothing is waiting. When an agent proposes a line for your profile, it shows here."}>
       {waiting.profile.map(p => (
         <Row key={p.id} title={<span>Add to {p.heading}: “{p.line}”</span>}
           note={`Proposed by ${p.by}${p.quote ? `, after you said “${p.quote}”` : ""}`}
           action={<>
-            <Button variant="ghost" onClick={() => answer("profile", p.id, false, "Declined. Agents will not propose it again")}>Decline</Button>
-            <Button variant="secondary" onClick={() => answer("profile", p.id, true, `Added to ${p.heading}`)}>Accept</Button>
+            <Button variant="ghost" onClick={() => answer(p.id, false, "Declined. Agents will not propose it again")}>Decline</Button>
+            <Button variant="secondary" onClick={() => answer(p.id, true, `Added to ${p.heading}`)}>Accept</Button>
           </>} />
-      ))}
-      {waiting.skills.map(k => (
-        <Row key={k.name} title={<span>Skill: {k.name}</span>} note={`${k.description}${k.by ? ` · proposed by ${k.by}` : ""}`}
-          action={<>
-            <Button variant="ghost" onClick={() => answer("skill", k.name, false, `Declined ${k.name}`)}>Decline</Button>
-            <Button variant="secondary" onClick={() => answer("skill", k.name, true, `${k.name} is in force`)}>Approve</Button>
-          </>} />
-      ))}
-      {waiting.tools.map(t => (
-        <Row key={t.name} title={<span>Tool asked for: {t.name}</span>} note={`${t.description}${t.by ? ` · asked by ${t.by}` : ""}. A tool is built, then added to tools/ in Agents, where you switch it on.`} />
       ))}
     </Section>
-    <Section title="Agents">
-      <Row title="Profile" note="Your preferences, goals and notes. Agents read it every session and only propose changes. Open it to edit it." />
+    <Section title="Memory">
+      <Row title="Profile" note="Your preferences, goals and notes. Agents read it and only propose changes. Open it to edit it." />
       <Row title="Observations" note={`${count("observation")} written as your agents work, and by you. Open one to edit, pin or forget it`} />
-      <Row title="Skills" note={`${count("skill")} approved. Open one to edit or remove it`} />
-      <Row title="Tools" note={`${tools.filter(t => t.on).length} of ${tools.length} switched on`} />
     </Section>
   </>
 }

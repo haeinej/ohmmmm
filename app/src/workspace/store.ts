@@ -114,6 +114,9 @@ export type Density = "compact" | "comfortable" | "rounded"
 const savedDensity = (): Density => {
   try { const d = localStorage.getItem("ohm-ux:density"); return d === "comfortable" || d === "rounded" ? d : "compact" } catch { return "compact" }
 }
+const savedAppearance = (): Appearance => {
+  try { const a = localStorage.getItem("ohm-ux:appearance"); return a === "light" || a === "dark" ? a : "system" } catch { return "system" }
+}
 /** Which of the home's two parts are shown. "All" is both. */
 export type RepoScope = { cortex: boolean; vault: boolean }
 export const SIDE_WIDTH = { min: 220, max: 640, initial: 300 }
@@ -173,7 +176,7 @@ const sideAfterOpen = (): Partial<State> => (narrow() ? { side: null } : {})
 let state: State = {
   side: narrow() ? null : "repo", repoMode: "tree", scope: { cortex: true, vault: true }, sideWidth: savedWidth(), audience: "private", showVisibility: false, filters: NO_FILTERS,
   graphCenter: owner.handle, graphCortex: false, view: { kind: "empty" }, searchOpen: false, agent: null, rev: 0, restored: null, historyFocus: null,
-  appearance: "system", density: savedDensity(), agentsAllowed: true,
+  appearance: savedAppearance(), density: savedDensity(), agentsAllowed: true,
   history: [], at: -1, returnTo: null, reveal: null, lastSide: "repo",
   offered: {
     "workspace.search": true, "workspace.open": true, "workspace.graph": true, "workspace.create": true, "workspace.save-draft": true, "workspace.add-image": true,
@@ -543,6 +546,7 @@ export function closeSettings() {
 }
 export function setAppearance(appearance: Appearance) {
   document.documentElement.dataset.theme = appearance
+  try { localStorage.setItem("ohm-ux:appearance", appearance) } catch { /* a convenience only */ }
   set({ appearance })
 }
 export function setDensity(density: Density) {
@@ -550,8 +554,11 @@ export function setDensity(density: Density) {
   try { localStorage.setItem("ohm-ux:density", density) } catch { /* a convenience only */ }
   set({ density })
 }
-/** Applies the saved density before the first paint. */
-export const applyDensity = () => { document.documentElement.dataset.density = state.density }
+/** Applies the saved density and appearance before the first paint ("system" follows the device). */
+export const applyDensity = () => {
+  document.documentElement.dataset.density = state.density
+  document.documentElement.dataset.theme = state.appearance
+}
 export const setAgentsAllowed = (agentsAllowed: boolean) => set({ agentsAllowed })
 export const setOffered = (name: ToolName, on: boolean) => set({ offered: { ...state.offered, [name]: on } })
 

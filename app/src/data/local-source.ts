@@ -22,6 +22,7 @@ import { evidence, newNodeId, nodeFile, readNode, readVault } from "../../../vau
 import { heldNow, original } from "@/media/cache"
 import { docOf, fileOf } from "./block-document"
 import { bridgeFetch, type Bridge } from "./bridge"
+import { liveStatus } from "@/site/live"
 import { createJournal, snap, YOU, type Actor, type ChangeOp, type DeadEnd, type JournalEntry, type Snapshot } from "./journal"
 import { createMemorySearch } from "./memory-search"
 import {
@@ -733,12 +734,27 @@ export async function createLocalSource(bridge: Bridge, { onProblem = () => {}, 
       async rendition(): Promise<Blob> { throw notHere("A media file by name") },
     },
     async agenda(): Promise<never> { throw notHere("The agenda") },
-    /** The member's coding agents and their approvals are kept by the vault service. */
+    /**
+     * The coding agents that hold a key to this home (`ohm agents add`), with when the bridge last saw
+     * each one at work. Their approvals are the visibility requests (`moves`), so none wait here; a key
+     * is taken away on this computer, with `ohm agents remove <name>`.
+     */
     agents: {
-      async list() { return [] },
+      async list() {
+        const response = await bridgeFetch("/vault/keys", {}, bridge)
+        if (!response.ok) throw await failed(response)
+        const { agents = [] } = await response.json() as { agents?: { name: string; made: string }[] }
+        const seen = liveStatus().agents
+        return agents.map(({ name, made }) => {
+          const live = seen.find(each => each.agent === name || each.agent === `agent:${name}`)
+          return { agent: `agent:${name}`, state: "active" as const, firstSeen: made, lastSeen: live?.seen ?? made, waiting: 0, recent: [], ...(live?.doing ? { lastTool: live.doing } : {}) }
+        })
+      },
       async approvals() { return [] },
-      async answer(): Promise<never> { throw new DOMException("Agents' approvals are kept by the vault service.", "NotSupportedError") },
-      async setState(): Promise<never> { throw new DOMException("Agents' approvals are kept by the vault service.", "NotSupportedError") },
+      async answer(): Promise<never> { throw new DOMException("An agent's request here waits in the bell, as a request to change who sees a block.", "NotSupportedError") },
+      async setState(agent: string, _state?: string): Promise<never> {
+        throw new DOMException(`To stop ${agent.replace(/^agent:/, "")}, run ohm agents remove ${agent.replace(/^agent:/, "")} in your home.`, "NotSupportedError")
+      },
     },
     async publishPlan() { return emptyPlan() },
   } satisfies HomeSource<"sync"> & {

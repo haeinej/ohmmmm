@@ -55,10 +55,10 @@ async function withHome(t: test.TestContext) {
   return { layout, source, problems, lines, file }
 }
 
-test("the paired app shows the real home's profile, observations, skills and tools; evidence resolves to its blocks", async t => {
+test("the paired app shows the real home's memory (profile and observations, not skills or tools); evidence resolves to its blocks", async t => {
   await withHome(t)
   const kinds = cortex.map(doc => `${doc.kind}:${doc.title}`).sort()
-  assert.deepEqual(kinds, ["observation:The walk and the rain notes are the same week.", "profile:Profile", "skill:file-a-source", "tool:vault-search"])
+  assert.deepEqual(kinds, ["observation:The walk and the rain notes are the same week.", "profile:Profile"])
   const seen = byId("observation-walks-and-rain")!
   assert.deepEqual([seen.by, seen.about], ["claude-code", [WALK, RAIN]])
   // What it is about resolves to the blocks the workspace shows.
@@ -67,9 +67,9 @@ test("the paired app shows the real home's profile, observations, skills and too
   const edge = buildGraph().edges.find(each => each.observed?.includes(seen.title))
   assert.ok(edge, "the observation draws an observed connection")
   assert.deepEqual([edge.source, edge.target].sort(), [blockKey(WALK), blockKey(RAIN)].sort())
-  assert.equal(byId("tool-vault-search")!.on, false)
+  assert.equal(byId("tool-vault-search"), undefined, "a tool in the folder is not shown")
   const waiting = cortexWaiting()
-  assert.deepEqual([waiting.profile.map(p => p.line), waiting.skills.map(s => s.name), waiting.tools.map(x => x.name)], [["Titles stay short."], ["short-titles"], ["send-mail"]])
+  assert.deepEqual([waiting.profile.map(p => p.line), waiting.skills, waiting.tools], [["Titles stay short."], [], []])
 })
 
 test("the cortex's history joins the vault's: its changes by who made them, and an agent's session with its dead end", async t => {
@@ -86,23 +86,18 @@ test("the cortex's history joins the vault's: its changes by who made them, and 
   assert.deepEqual(all.map(line => line.at), [...all.map(line => line.at)].sort())
 })
 
-test("the person edits the profile, a skill and a tool, and each is written through the cortex, journaled as theirs", async t => {
+test("the person edits the profile, and it is written through the cortex, journaled as theirs", async t => {
   const { source, lines, file, problems } = await withHome(t)
   await editCortex("cortex-profile", "## Preferences\n\n- Short paragraphs.\n\n## Goals\n\n## Notes")
-  await editCortex("skill-file-a-source", "# Filing a source\n\nAsk once, then file.")
-  await switchTool("tool-vault-search", true)
   await source.settled()
   assert.deepEqual(problems, [])
   assert.match(await file("profile.md"), /- Short paragraphs\./)
-  assert.match(await file("skills", "file-a-source", "SKILL.md"), /^---\nname: file-a-source[\s\S]*\n---\n# Filing a source\n\nAsk once, then file\.\n$/)
-  assert.match(await file("tools", "vault-search.md"), /on: true/)
   const mine = (await lines()).filter(line => line.actor.name === "member").map(line => [line.node, line.op])
-  assert.deepEqual(mine.slice(-3), [["profile", "update"], ["skill/file-a-source", "update"], ["tool/vault-search", "update"]])
+  assert.deepEqual(mine.slice(-1), [["profile", "update"]])
   assert.equal(source.unsent(), false)
   // In the app's history too, as the person's.
   const profile = journalOf().linesFor("cortex-profile").at(-1)!
   assert.deepEqual(profile.actor, { kind: "human", name: "you" })
-  assert.equal(journalOf().linesFor("tool-vault-search").at(-1)!.summary, "Switched it on")
 })
 
 test("the person writes, pins and forgets an observation about a block", async t => {
@@ -137,17 +132,14 @@ test("an agent in the page writes an observation, once approved, as its own", as
   assert.equal(byId(made.id)!.by, "Agent in this page")
 })
 
-test("the person accepts a profile line and approves a skill; the workspace reads them from the cortex", async t => {
+test("the person accepts a profile line; the workspace reads it from the cortex", async t => {
   const { lines, file } = await withHome(t)
   await answerCortex("profile", cortexWaiting().profile[0].id, true)
-  await answerCortex("skill", "short-titles", true)
   assert.match(await file("profile.md"), /## Preferences\n\n- Titles stay short\./)
   assert.match(byId("cortex-profile")!.body, /- Titles stay short\./)
-  assert.equal(byId("skill-short-titles")!.body, "Three words.")
   assert.deepEqual(cortexWaiting().profile, [])
-  assert.deepEqual(cortexWaiting().skills, [])
-  const answers = (await lines()).slice(-2).map(line => [line.node, line.actor.name, line.reason])
-  assert.deepEqual(answers, [["profile", "member", "accepted: Titles stay short."], ["skill/short-titles", "member", "approved"]])
+  const answers = (await lines()).slice(-1).map(line => [line.node, line.actor.name, line.reason])
+  assert.deepEqual(answers, [["profile", "member", "accepted: Titles stay short."]])
 })
 
 test("a change made on disk since the app read it is not written over", async t => {

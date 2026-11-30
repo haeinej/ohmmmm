@@ -434,7 +434,7 @@ function ProfilePanel() {
           <Avatar className="size-12 flex-none"><AvatarFallback className="bg-primary text-body text-primary-foreground">{me.name.slice(0, 1)}</AvatarFallback></Avatar>
           <div className="flex min-w-0 flex-col">
             <span className="truncate text-(length:--ohm-type-title-size) leading-(--ohm-type-title-leading) font-semibold">{me.name}</span>
-            <span className="truncate text-small text-muted-foreground">@{me.handle}</span>
+            {me.handle && me.handle !== me.did && <span className="truncate text-small text-muted-foreground">@{me.handle}</span>}
           </div>
         </div>
       }>
