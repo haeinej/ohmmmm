@@ -276,32 +276,3 @@ test('the publish command writes through the vault, and a friends-only post prev
   }
 });
 
-test('a friends-only note is listed and served to its owner beside the private ones', async () => {
-  const { servePrivate } = await import('../feed/private.mjs');
-  const kv = memoryKv();
-  const vault = createVault({ stores: { public: ownStores(memoryKv()).private, ...ownStores(kv) } });
-  const words = slug => note(slug, { body: 'Words.', kinds: [], title: slug });
-  await vault.save({ key: 'for-friends', record: words('for-friends'), visibility: 'friends' });
-  await vault.save({ key: 'for-me', record: words('for-me') });
-  // A request Cloudflare Access has signed, checked against a key made for this test.
-  const team = 'example.cloudflareaccess.com';
-  const pair = await crypto.subtle.generateKey(
-    { name: 'RSASSA-PKCS1-v1_5', modulusLength: 2048, publicExponent: new Uint8Array([1, 0, 1]), hash: 'SHA-256' }, true, ['sign', 'verify']);
-  const encode = value => Buffer.from(JSON.stringify(value)).toString('base64url');
-  const signed = `${encode({ alg: 'RS256', kid: 'key-1' })}.${encode({ iss: `https://${team}`, aud: ['audience-1'], exp: Date.now() / 1000 + 60 })}`;
-  const jwt = `${signed}.${Buffer.from(await crypto.subtle.sign('RSASSA-PKCS1-v1_5', pair.privateKey, new TextEncoder().encode(signed))).toString('base64url')}`;
-  const certs = async () => Response.json({ keys: [{ ...await crypto.subtle.exportKey('jwk', pair.publicKey), kid: 'key-1' }] });
-  const env = { ATPROTO_DID: did, ATPROTO_PDS_ORIGIN: 'https://pds.example.test', ACCESS_TEAM_DOMAIN: team, ACCESS_AUD: 'audience-1', NOTES: kv };
-  const ask = (path, token) => servePrivate(new Request(`https://example.test${path}`, {
-    headers: token ? { 'Cf-Access-Jwt-Assertion': token } : {},
-  }), env, path, certs);
-
-  const graph = await (await ask('/notes/private/graph.json', jwt)).json();
-  assert.deepEqual(Object.values(graph).map(post => [post.name, post.visibility]).sort(), [['for-friends', 'friends'], ['for-me', 'private']]);
-  const page = await ask('/notes/private/posts/for-friends', jwt);
-  assert.equal(page.status, 200);
-  assert.match(await page.text(), /<meta name="robots" content="noindex">[\s\S]*<span>friends<\/span>/);
-  // Nobody else gets either, friends included, until there is a network for them to read through.
-  assert.equal((await ask('/notes/private/posts/for-friends')).status, 404);
-  assert.equal((await ask('/notes/private/graph.json')).status, 404);
-});

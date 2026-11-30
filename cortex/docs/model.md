@@ -198,7 +198,7 @@ Every change by anyone is a journal line with who, when and why, and can be reve
 | Observations | Private, end-to-end encrypted layer | The most sensitive part: what agents learned about you |
 | Skills, tools | Could move to a personal space later | Not very sensitive, and a space would make them portable across apps that speak AT Protocol |
 
-So Spaces doesn't replace the private layer. That matches what ohmmmm decided on 2026-11-19 (see [vault/plans/encryption.md](../../vault/plans/encryption.md)). Spaces could still matter in three ways:
+So Spaces doesn't replace the private layer. That matches what ohmmmm decided on 2026-11-19 (see [vault/plans/encryption.md](../../docs/archive/vault-plans/encryption.md)). Spaces could still matter in three ways:
 
 1. **The Friends layer** could move from the vault service into a group space once spaces ship, as `encryption.md` already notes.
 2. **Shared cortex:** a group space could hold observations a team shares, such as how a project works. That's later, and only for what isn't private.

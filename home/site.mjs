@@ -28,7 +28,7 @@ import { dirname, extname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { promisify } from 'node:util';
 import { parseArgs } from 'node:util';
-import { decode, htmlToMarkdown } from '../vault/mirror/html-to-markdown.mjs';
+import { decode, htmlToMarkdown } from '../vault/site-import/html-to-markdown.mjs';
 import { findHome } from './home.mjs';
 
 const run = promisify(execFile);

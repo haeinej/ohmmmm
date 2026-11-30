@@ -1,6 +1,6 @@
 # Bring in a site: the contract
 
-For people: [docs/bring-in-a-site.md](../bring-in-a-site.md). Code: [site-import/](../../site-import/) (`html.mjs`, `scan.mjs`, `apply.mjs`, `check.mjs`), the command [scripts/site.mjs](../../scripts/site.mjs), tests [test/site-import.test.mjs](../../test/site-import.test.mjs). It automates the mechanical parts of [migrate-site](../../skills/migrate-site/SKILL.md) and [design-home](../../skills/design-home/SKILL.md); it does not replace their decisions.
+For people: [docs/bring-in-a-site.md](../bring-in-a-site.md). Code: [site-import/](../../site-import/) (`html.mjs`, `scan.mjs`, `apply.mjs`, `check.mjs`), the command [scripts/site.mjs](../../scripts/site.mjs), tests [test/site-import.test.mjs](../../test/site-import.test.mjs). It automates the mechanical parts of migrate-site and design-home; it does not replace their decisions.
 
 ## The site folder
 
@@ -17,7 +17,7 @@ ohm site check  --plan FILE [--vault DIR] [--built DIR]              # read-only
 
 `--vault` falls back to `OHM_VAULT_FOLDER`, then the home's vault (`home/home.mjs` `defaultVault`).
 
-The same three steps are local MCP tools ([mcp/local.mjs](../../mcp/local.mjs)), for the [curator](../../agents/curator.md) and its [design-home](../../skills/design-home/SKILL.md) skill: `vault_site_scan({ folder, origin? })` and `vault_site_check({ plan })` read only; `vault_site_import({ plan, apply? })` previews, and with `apply` writes the new files through the same path as `vault_write` (journal, history, `by: agent:<name>`, private), after checking the agent's write grant on every folder first and writing nothing if any is missing. Files that differ in the vault are listed and never overwritten by an agent. Skipping a channel leaves the cards that point at it with nothing to be kept with; they are listed as unresolved and the check reports the gap.
+The same three steps are local MCP tools ([mcp/local.mjs](../../mcp/local.mjs)), for the curator and its design-home skill: `vault_site_scan({ folder, origin? })` and `vault_site_check({ plan })` read only; `vault_site_import({ plan, apply? })` previews, and with `apply` writes the new files through the same path as `vault_write` (journal, history, `by: agent:<name>`, private), after checking the agent's write grant on every folder first and writing nothing if any is missing. Files that differ in the vault are listed and never overwritten by an agent. Skipping a channel leaves the cards that point at it with nothing to be kept with; they are listed as unresolved and the check reports the gap.
 
 ## Rules it keeps
 
@@ -88,5 +88,5 @@ Compose on haeinjung.com: 4 components, 3 pages; Astro 7.4.13 built them, and `s
 - Second languages are not brought in.
 - Field roles are guessed from names; a site with unusual class names needs its plan edited.
 - Rich items are checked by words, not markup; list items by markup.
-- Compose covers list runs and the pages that hold them. Articles and rich items are not composed; the rest of the site is [move-to-astro](../../skills/move-to-astro/SKILL.md).
+- Compose covers list runs and the pages that hold them. Articles and rich items are not composed; the rest of the site is move-to-astro.
 - The composed pages read a vault folder at build time, not the PDS; private blocks must not be built into a public site.

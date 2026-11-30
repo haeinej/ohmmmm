@@ -19,7 +19,7 @@ The vault does not take the site's files. It keeps a record of each one.
 | What it is: kind, title, dates, alt text, size, and what the page says about it | |
 | How it connects: the channel for its section, and an embed from each page to the files it shows | |
 
-So the site keeps working exactly as before, and the vault becomes the organised view over it. Making the site read from records is a later, separate step ([migrate-site](../../vault/skills/migrate-site/SKILL.md)), and so is publishing.
+So the site keeps working exactly as before, and the vault becomes the organised view over it. Making the site read from records is a later, separate step (migrate-site), and so is publishing.
 
 The vault already works this way for folders: a **root** in `.vault/config.json` names a folder to read without owning it, and each file found there becomes a block whose `origin` is its path ([vault-format](../../vault/docs/agents/vault-format.md)). Connecting a site is adding the site's folder as a root, then having an agent fill in what a scan cannot know.
 

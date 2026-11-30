@@ -1,6 +1,6 @@
 # Who can see a block
 
-Every block is in one of three layers: **only you** (private, sealed on your devices), **friends** (the friends you chose, through ohm), or **everyone** (published on your PDS). Moving a block between them is a *visibility move*. This guide explains how moves work and who may make them. The exact contracts are in [the agent reference](agents/visibility.md).
+Every block is in one of three layers: **only you** (private, sealed on your devices), **friends** (the friends you chose, through ohm), or **everyone** (published on your PDS). Moving a block between them is a *visibility move*. This guide explains how moves work and who may make them. The exact contracts are in the agent reference.
 
 ## The rule
 

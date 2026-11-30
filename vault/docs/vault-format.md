@@ -4,7 +4,7 @@ Until now a vault held one kind of thing: posts, each filed under one label. Tha
 
 The vault now reads a folder the way Are.na arranges things. A **block** is one unit of thought. A **channel** is an ordered collection, and a block can be in as many channels as you like. **Sources** keep what came in from outside as it was, and **entities** are the people, works, places and organisations many blocks are about. Your existing posts are blocks too, so nothing you already have changes.
 
-This guide covers the file format, the other folders a vault can read, and its index. The agent tools come next; see [the plan](../plans/vault.md).
+This guide covers the file format, the other folders a vault can read, and its index. The agent tools come next; see [the plan](../../docs/archive/vault-plans/vault.md).
 
 ## What you need, and why
 
@@ -49,7 +49,7 @@ What I used for the board review. It joins on `account_id`, not `user_id`, becau
 - **origin** is where the original lives, when it is not this file: a path on your computer (`~/…` or `/…`), a Google Drive path (`gdrive:My Drive/…`, or the folder Google Drive for desktop mounts), a web address, or an AT URI.
 - **from** names the source a block was captured from, and **excerpt** holds the exact words you kept: `excerpt: {"quote": "the words"}`.
 - **by** says who made a block (`me` or `agent:<name>`), and **status** whether it is `kept` or `archived`. An older file that still says `status: proposed` reads as an ordinary block.
-- **visibility** says which layer the block is in, and so who can read it: `private` (the default; encrypted, readable only on your devices), `friends` (readable by ohm and the friends you choose) or `public` (published). Leave it out and the block is private. See [the plan for the three layers](../plans/encryption.md); the storage behind them is not built yet.
+- **visibility** says which layer the block is in, and so who can read it: `private` (the default; encrypted, readable only on your devices), `friends` (readable by ohm and the friends you choose) or `public` (published). Leave it out and the block is private. See [the plan for the three layers](../../docs/archive/vault-plans/encryption.md); the storage behind them is not built yet.
 
 The file stays readable: SQL, Python or any other code goes in a fenced block with its language, and Obsidian's `[[links]]`, `![[embeds]]`, callouts, Mermaid diagrams and math all keep working. The vault never runs code.
 
@@ -201,7 +201,7 @@ A block marked `visibility: friends` is meant for the friends you choose. The va
 - **A friend** reads what you share, both blocks and posts, with a token from their own PDS. Someone not on your list gets the same answer as if there were nothing there, so asking reveals nothing. A friend has to be let in to the ohm service, as every member is.
 - **Removing a friend** stops them reading from then on. What they already read cannot be taken back.
 
-Ask an agent connected to the service to list your friends-only blocks or open a block someone shared with your DID. When saving, deleting or removing access, review the preview before confirming. An existing service database needs the Friends schema for these tools to work. See the [service reference](../service/CAPABILITIES.md).
+Ask an agent connected to the service to list your friends-only blocks or open a block someone shared with your DID. When saving, deleting or removing access, review the preview before confirming. An existing service database needs the Friends schema for these tools to work. See the service reference.
 
 ## Using the vault with a local agent
 
@@ -234,7 +234,7 @@ Give each root a `note` in `.vault/config.json`: what is there, what to trust, h
 
 ### Checking the vault
 
-`vault_lint` (or `ohm vault lint`) gathers what is worth a second look: links to notes that don't exist, notes nothing points to, pairs of notes about the same thing with no link between them, and notes with the same title. The vault can't tell whether two notes agree; your agent can. The [lint skill](../skills/lint/SKILL.md) has it read each pair, write what it finds to your cortex, fix what you granted, and ask you about the rest.
+`vault_lint` (or `ohm vault lint`) gathers what is worth a second look: links to notes that don't exist, notes nothing points to, pairs of notes about the same thing with no link between them, and notes with the same title. The vault can't tell whether two notes agree; your agent can. The lint skill has it read each pair, write what it finds to your cortex, fix what you granted, and ask you about the rest.
 
 ## Using the vault from the cortex
 

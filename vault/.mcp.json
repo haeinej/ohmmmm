@@ -1,10 +1,11 @@
 {
   "mcpServers": {
     "ohm-vault": {
-      "command": "node",
-      "args": [
-        "${CLAUDE_PLUGIN_ROOT}/mcp/server.mjs"
-      ]
+      "type": "http",
+      "url": "${user_config.ohm_url}/vault/mcp",
+      "headers": {
+        "Authorization": "Bearer ${user_config.agent_key}"
+      }
     },
     "ohm-site": {
       "type": "http",

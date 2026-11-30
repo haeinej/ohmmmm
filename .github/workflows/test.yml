@@ -15,6 +15,5 @@ jobs:
       # (markdown-it among them), so the vault is installed before them.
       - run: npm ci --prefix app
       - run: npm ci --prefix vault
-      - run: npm ci --prefix vault/service
       - run: npm --prefix app test
       - run: npm test

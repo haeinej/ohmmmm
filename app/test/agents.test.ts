@@ -10,19 +10,19 @@ test("an agent's action waits in Agents until the member approves or declines it
   await setSource(fixture)
   try {
     assert.deepEqual(await loadAgents(), { agents: [], approvals: [] })
-    const mail = fixture.agentAsks("agent:claude", "vault_mail_ask", { to: ["sam@example.test"], subject: "The walk", body: "Saturday at nine?", warning: "Once you approve, your agent sends exactly this. ohm does not send it." })
-    const ask = fixture.agentAsks("agent:claude", "vault_friends_ask", { email: "sam@example.test" })
+    const save = fixture.agentAsks("agent:claude", "vault_save", { post: "The walk", audience: "only you", changes: ["body"] })
+    const remove = fixture.agentAsks("agent:claude", "vault_delete", { post: "Old draft" })
     const loaded = await loadAgents()
-    assert.deepEqual(loaded.agents.map(agent => [agent.agent, agent.state, agent.lastTool, agent.waiting]), [["agent:claude", "active", "vault_friends_ask", 2]])
+    assert.deepEqual(loaded.agents.map(agent => [agent.agent, agent.state, agent.lastTool, agent.waiting]), [["agent:claude", "active", "vault_delete", 2]])
     assert.equal(waitingAgentActions(), 2)
     // Each card says what the action is, in the person's words.
-    assert.deepEqual([describe(loaded.approvals[0]).title, describe(loaded.approvals[0]).lines, describe(loaded.approvals[0]).body], ["Send an email", [["To", "sam@example.test"], ["Subject", "The walk"]], "Saturday at nine?"])
-    assert.equal(describe(loaded.approvals[1]).title, "Ask someone to be your friend")
+    assert.deepEqual([describe(loaded.approvals[0]).title, describe(loaded.approvals[0]).lines], ["Change a post", [["Post", "The walk"], ["Seen by", "only you"], ["Changes", "body"]]])
+    assert.equal(describe(loaded.approvals[1]).title, "Remove a post for good")
     // A closed card says what it is about in one line.
-    assert.equal(summaryOf(loaded.approvals[0]), "sam@example.test · The walk")
-    assert.deepEqual(await answerAgent(mail.id, true), { id: mail.id, state: "approved" })
-    await assert.rejects(answerAgent(mail.id, false), { name: "InvalidStateError" })
-    assert.deepEqual(await answerAgent(ask.id, false), { id: ask.id, state: "declined" })
+    assert.equal(summaryOf(loaded.approvals[0]), "The walk · only you")
+    assert.deepEqual(await answerAgent(save.id, true), { id: save.id, state: "approved" })
+    await assert.rejects(answerAgent(save.id, false), { name: "InvalidStateError" })
+    assert.deepEqual(await answerAgent(remove.id, false), { id: remove.id, state: "declined" })
     assert.equal((await loadAgents()).approvals.length, 0)
     assert.equal(waitingAgentActions(), 0)
   } finally {
