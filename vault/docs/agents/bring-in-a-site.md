@@ -81,7 +81,7 @@ Astro writes an empty attribute bare (`data-year`); `normalised` treats `x=""` a
 ## Verified
 
 `npm test` in `vault/` (the six tests in `site-import.test.mjs` use a made-up site).
-Compose on haeinjung.com: 4 components, 3 pages; Astro 7.4.13 built them, and `site check --built` reported all three pages the same; one caption changed in the vault appeared on the rebuilt page. On 25 November 2026 against haeinjung.com at `2f778dd`: 17 channels, 483 blocks, 500 files; a second import wrote nothing; `site check` reported every region and text the same; `ohm vault lint` reported no problems.
+Checked against a real personal site (25 November 2026): a second import wrote nothing, `site check` and `site check --built` reported every region, text and page the same, a caption changed in the vault appeared on the rebuilt page, and `ohm vault lint` reported no problems. The figures are kept privately, not in this repository.
 
 ## Known gaps
 

@@ -365,7 +365,7 @@ Built in the `ohm-cortex` repository (now `cortex/` in ohmmmm) and tested (119 t
 8. **Sync with a host.** *Not planned.* On 14 November 2026 the person decided to keep the cortex a folder of its own, not connected to ohm. The design looked at was an exact copy of the cortex files kept on ohm and synced both ways. It is kept here in case that changes.
 9. **The journal and history.** *Done: steps 2, 3 and 5 of [journal-and-history.md](journal-and-history.md), and evidence on observations and memories from its step 4.* One journal; cortex files as nodes; every change marked with who made it; history, as-of, save, restore and revert; sessions with dead ends. Done when every change can be listed with who made it, any node can be read as it was at a save, a date or a seq, a restore or revert is a new change, and the person can undo any change an agent made.
 
-Steps 4 to 7 were built in parallel from the briefs in [handoff/](../../docs/archive/cortex-handoff/README.md).
+Steps 4 to 7 were built in parallel from the briefs in handoff/ (kept at the tag `pre-refactor`).
 
 What is left to verify: step 7 in a real Claude Code or Codex session, and step 6 from a client on another machine. OAuth for step 6 needs a public address and a sign-in, and waits for a decision.
 

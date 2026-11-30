@@ -142,7 +142,7 @@ The app keeps today's three parts. It borrows two things from elsewhere: how scr
 ```
 ┌ ● ● ●  ◂ ▸  ▯ │ ▣ Writings › Collisions › Chrome Country            ⋯  ▯ ┐  title bar: back/forward, panel toggle, breadcrumb
 ├────┬──────────────────────────┬─────────────────────────────────────────────┤
-│ ⌂  │ haeinjung.com ⌄     ◌  ⋯ │                                             │
+│ ⌂  │ example.com ⌄       ◌  ⋯ │                                             │
 │ ▤  │ ✎ New block              │   Home: the profile and your site, as now   │
 │ ◎  │ ◌ Your agent        3    │                                             │
 │ ⟳  │                          │   — or —                                    │
@@ -159,7 +159,7 @@ The app keeps today's three parts. It borrows two things from elsewhere: how scr
 │    │                          │   from your agent, visibility)              │
 │    │ Sources                  │                                             │
 │    │ ▱ ohmmmm   ⟳ main        │                                             │
-│    │ ▱ haeinjung.com ⟳ main   │                                             │
+│    │ ▱ example.com ⟳ main     │                                             │
 │ ●  │                          │                                             │
 └────┴──────────────────────────┴─────────────────────────────────────────────┘
 ```

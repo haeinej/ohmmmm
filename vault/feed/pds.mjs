@@ -32,7 +32,7 @@ export function ownCollection(namespace, name) {
 // things: the person's namespace, and where their older posts are.
 function olderPostCollection(value) {
   if (value === undefined || value === POST) return undefined;
-  if (typeof value !== 'string' || !NSID.test(value) || value === 'com.haeinjung.note') {
+  if (typeof value !== 'string' || !NSID.test(value) ) {
     throw new Error('ATPROTO_POST_COLLECTION is no longer needed: every post is com.ohmmmm.post. Set ATPROTO_SITE_NAMESPACE to your domain written backwards, such as com.example');
   }
   ownNamespace(value.slice(0, value.lastIndexOf('.')));

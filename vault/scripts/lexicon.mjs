@@ -22,7 +22,7 @@ try {
     console.log((await readFile(new URL('../lexicons/com/ohmmmm/post.json', import.meta.url), 'utf8')).trimEnd());
   } else {
     const namespace = values.namespace ? ownNamespace(values.namespace) : siteNamespace(await siteVars(values.config)).namespace;
-    const schema = JSON.parse(await readFile(new URL(`../lexicons/com/haeinjung/${values.kind}.json`, import.meta.url), 'utf8'));
+    const schema = JSON.parse(await readFile(new URL(`../lexicons/com/example/${values.kind}.json`, import.meta.url), 'utf8'));
     schema.id = ownCollection(namespace, values.kind);
     console.log(JSON.stringify(schema, null, 2));
   }
