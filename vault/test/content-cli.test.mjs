@@ -41,15 +41,15 @@ async function fixture(run) {
   try { await run({ dir, config, command, calls, clear: () => writeFile(log, '') }); } finally { await rm(dir, { recursive: true, force: true }); }
 }
 
-test('posts and snapshot accept --config and the legacy positional path; posts reports key separately', async () => fixture(async ({ config, command }) => {
-  for (const name of ['posts', 'snapshot']) for (const args of [[config], ['--config', config]]) {
+test('posts accepts --config and the legacy positional path, and reports key separately', async () => fixture(async ({ config, command }) => {
+  for (const name of ['posts']) for (const args of [[config], ['--config', config]]) {
     const result = command(name, args); assert.equal(result.status, 0, result.stderr);
     if (name === 'posts') assert.deepEqual([JSON.parse(result.stdout)[0].key, JSON.parse(result.stdout)[0].slug], ['3aaaaaaaaaaaa', 'hello']);
   }
 }));
 
 test('broken and capped full inventories fail before authentication or mutation in every CLI consumer', async () => fixture(async ({ config, command, calls, clear }) => {
-  for (const [name, flags] of [['posts', []], ['snapshot', []], ['import', ['--save', '--vault', 'https://vault.example.test', '--vault-did', 'did:web:vault.example.test']], ['migrate', ['--from', 'com.example.old', '--publish']]]) {
+  for (const [name, flags] of [['posts', []], ['migrate', ['--from', 'com.example.old', '--publish']]]) {
     for (const mode of ['cycle', 'cap']) {
       await clear();
       const result = command(name, ['--config', config, ...flags], mode);
@@ -76,7 +76,7 @@ test('profile HTTP/protocol failures cause zero writes; valid replacements and a
 
 test('root help describes each mutation boundary', async () => fixture(async ({ command }) => {
   const result = command('--help'); assert.equal(result.status, 0);
-  for (const text of ['--save', '--apply', '--publish', 'render adopt/build']) assert.ok(result.stdout.includes(text));
+  for (const text of ['--apply', '--publish', 'render adopt/build']) assert.ok(result.stdout.includes(text));
 }));
 
 test('render resolves a public slug or explicit key and refuses old sidecars without writing output', async () => fixture(async ({ dir, config, command }) => {

@@ -24,7 +24,7 @@ No website yet? Skip to step 2. The agent helps you decide your sections, and yo
 
 ## The steps
 
-Give the agent one step at a time and read what it hands back before moving on. The agent follows [the migrate-site skill](../skills/migrate-site/SKILL.md), which holds the detailed rules.
+Give the agent one step at a time and read what it hands back before moving on. The agent follows the migrate-site skill, which holds the detailed rules.
 
 ### 1. Take stock
 
@@ -42,7 +42,7 @@ If your things are in more than one place (a site, a newsletter, folders of phot
 
 > Use the curator agent and its design-home skill on [my site folder, my Substack, my PDS, these folders]. Read only.
 
-It counts what is in each place, marks what looks private, and hands you a [home report](agents/home-report.md): your sources, a channel structure with every name left for you, the questions only you can answer, and which things stay personal. Then it goes through the report with you one item at a time, writes down what you decide, and applies only that. Your files stay where they are; the vault keeps a record of each, with its path. [An example report](../examples/home-report-haeinjung.md)
+It counts what is in each place, marks what looks private, and hands you a home report: your sources, a channel structure with every name left for you, the questions only you can answer, and which things stay personal. Then it goes through the report with you one item at a time, writes down what you decide, and applies only that. Your files stay where they are; the vault keeps a record of each, with its path. An example report
 
 ### 3. Try one item
 
@@ -94,11 +94,11 @@ When the agent meets something with no obvious place, such as a subtitle or a no
 | A reply, follow-up, or thread | List the earlier post's AT URI, or the web page's URL, in `connect`. |
 | Writings, photographs, projects, or other groups | Use the section's own name as the `label`, and a `sublabel` for a group inside it. [Forms, labels, and sublabels](labels.md) |
 
-The [publish command](../README.md#publish-a-post) works with local text and media from any source and accepts source metadata. [The mirror](mirror.md) keeps new posts from X and feeds coming in. For another platform's export, have your agent map the fields and convert a sample first. Each export has its own format and may omit media or other context.
+The [publish command](../README.md#publish-a-post) works with local text and media from any source and accepts source metadata. The mirror keeps new posts from X and feeds coming in. For another platform's export, have your agent map the fields and convert a sample first. Each export has its own format and may omit media or other context.
 
 ## Own the schema and its addresses
 
-Follow [the setup instructions](../README.md#run-your-own-pds-and-site) to generate the site configuration. Every post, on every site, is the record type `com.ohmmmm.post`; you do not name your own. For a post named `hello`, the AT URI is `at://did:web:pds.example.com/com.ohmmmm.post/hello`. The DID comes from the account holding the record. The public URL comes from the site. [Record and link examples](group-and-connect.md)
+Follow [the setup instructions](../README.md#run-your-own-pds-and-site) to generate the site configuration. Every post, on every site, is the record type `com.ohmmmm.post`; you do not name your own. For a post named `hello`, the AT URI is `at://did:web:pds.example.com/com.ohmmmm.post/hello`. The DID comes from the account holding the record. The public URL comes from the site. Record and link examples
 
 Your own namespace is your domain written backwards, `com.example` for `example.com`. It is where your optional schemas are declared, such as `com.example.postSite`, and the site configuration holds it as `ATPROTO_SITE_NAMESPACE`. [AT Protocol NSID specification](https://atproto.com/specs/nsid)
 

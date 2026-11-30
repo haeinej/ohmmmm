@@ -6,7 +6,7 @@
 // An agent in the browser reaches the same handlers through agents.answer, which stops at the same
 // dialog, so the person still decides.
 import { useEffect, useState } from "react"
-import { BotIcon, ChevronDownIcon, ChevronRightIcon, DownloadIcon, EyeOffIcon, GlobeIcon, MailIcon, PauseIcon, PencilIcon, PlayIcon, Trash2Icon, UnplugIcon, UserMinusIcon, UserPlusIcon } from "lucide-react"
+import { BotIcon, ChevronDownIcon, ChevronRightIcon, EyeOffIcon, GlobeIcon, PauseIcon, PencilIcon, PlayIcon, Trash2Icon, UnplugIcon } from "lucide-react"
 import type { LucideIcon } from "lucide-react"
 import { ApprovalCard } from "@/components/approval-card"
 import { Button } from "@/components/ui/button"
@@ -31,26 +31,14 @@ export function describe(approval: AgentApproval): { title: string; lines: [stri
   const shown = approval.shown
   const warning = typeof shown.warning === "string" ? shown.warning : undefined
   switch (approval.tool) {
-    case "vault_mail_ask":
-      return { title: "Send an email", lines: [["To", list(shown.to)], ...(shown.cc ? [["Cc", list(shown.cc)] as [string, string]] : []), ["Subject", text(shown.subject)]], body: text(shown.body), warning }
-    case "vault_friends_ask":
-      return { title: "Ask someone to be your friend", lines: [["Email", text(shown.email)], ...(shown.alreadyAsked ? [["Before", `asked, ${text(shown.alreadyAsked)}`] as [string, string]] : [])], body: shown.message ? text(shown.message) : undefined, warning }
     case "vault_save":
       return { title: "Change a post", lines: [["Post", text(shown.post)], ["Seen by", text(shown.audience)], ["Changes", list(shown.changes)]], warning }
     case "vault_set_visibility":
-      return { title: "Hide a block from friends", lines: [["Block", text(shown.block)], ["From", text(shown.from)], ["To", text(shown.to)]], body: text(shown.outcome), warning }
+      return { title: "Change who sees a block", lines: [["Block", text(shown.block)], ["From", text(shown.from)], ["To", text(shown.to)]], body: text(shown.outcome), warning }
     case "vault_publish":
       return { title: "Publish", lines: [["Changes", typeof shown.changes === "number" ? `${shown.changes} ${shown.changes === 1 ? "post" : "posts"}` : text(shown.changes ?? "")]], body: "Writes to your own repository. Published records are public at once.", warning }
-    case "vault_mirror":
-      return { title: "Bring in what you published", lines: [["Found", text(shown.found ?? shown.posts ?? "")]], warning }
     case "vault_delete":
       return { title: "Remove a post for good", lines: [["Post", text(shown.post ?? shown.key)]], warning }
-    case "vault_friends_save":
-      return { title: "Change a block friends read", lines: [["Path", text(shown.path)]], warning }
-    case "vault_friends_delete":
-      return { title: "Remove a block friends read", lines: [["Block", text(shown.id)]], warning }
-    case "vault_friends_remove":
-      return { title: "Stop sharing with someone", lines: [["Who", text(shown.did)]], warning }
     default:
       return { title: approval.tool, lines: Object.entries(shown).filter(([key]) => key !== "warning").map(([key, value]) => [key, text(value)]), warning }
   }
@@ -191,12 +179,10 @@ export const summaryOf = (approval: AgentApproval) => {
 }
 
 const ICONS: Record<string, LucideIcon> = {
-  vault_mail_ask: MailIcon, vault_friends_ask: UserPlusIcon, vault_save: PencilIcon, vault_set_visibility: EyeOffIcon,
-  vault_publish: GlobeIcon, vault_mirror: DownloadIcon, vault_delete: Trash2Icon, vault_friends_save: PencilIcon,
-  vault_friends_delete: Trash2Icon, vault_friends_remove: UserMinusIcon,
+  vault_save: PencilIcon, vault_set_visibility: EyeOffIcon, vault_publish: GlobeIcon, vault_delete: Trash2Icon,
 }
 /** Actions that remove something for good are shown in red. */
-const DESTRUCTIVE = new Set(["vault_delete", "vault_friends_delete", "vault_friends_remove"])
+const DESTRUCTIVE = new Set(["vault_delete"])
 
 /**
  * One action an agent waits on. Closed, a row saying what and when; opened, ohm-ui's ApprovalCard
@@ -223,7 +209,7 @@ function ActionCard({ approval, answered, open, onToggle, onAnswer }: {
           title={title}
           subtitle={`${nameOf(approval.agent)} · ${when}`}
           description={warning}
-          details={[...lines.filter(([, value]) => value).map(([label, value]) => ({ label, value })), ...(body ? [{ label: approval.tool === "vault_mail_ask" ? "Message" : "Note", value: body }] : [])]}
+          details={[...lines.filter(([, value]) => value).map(([label, value]) => ({ label, value })), ...(body ? [{ label: "Note", value: body }] : [])]}
           variant={DESTRUCTIVE.has(approval.tool) ? "destructive" : "default"}
           icon={<Icon icon={Glyph} size="sm" />}
           allowOnceLabel="Approve"

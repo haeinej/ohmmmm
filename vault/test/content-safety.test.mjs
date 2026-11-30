@@ -7,7 +7,6 @@ import { adopt, build } from '../scripts/render-engine.mjs';
 import { listRecords, recordBySlug } from '../feed/repository.mjs';
 import { pdsStore } from '../vault/stores.mjs';
 import { createVault } from '../vault/vault.mjs';
-import publishCapability from '../service/src/capabilities/publish.mjs';
 import { DOCUMENT, PUBLICATION, toDocument } from './standard.mjs';
 
 const did = 'did:web:pds.example.test', origin = 'https://pds.example.test', site = 'https://example.test', collection = 'com.ohmmmm.post';
@@ -124,21 +123,3 @@ test('partial visibility moves preserve both copies and require direct-store ver
   await assert.rejects(instance.find(id), /stored as public and private.*operator access.*current version.*cannot reconcile duplicate keys/);
 });
 
-test('prepared publication keeps retained blob metadata but clears an intentionally removed alt', async () => {
-  const blob = `${origin}/xrpc/com.atproto.sync.getBlob?did=${did}&cid=image-cid#renamed.jpg`;
-  const current = { ...post, body: `![](${blob})` };
-  const before = postRecord({ ...post, body: '![Old](https://images.test/old.jpg)' }, { did, site }).record;
-  before.media = [{ $type: `${collection}#image`, id: 'old', file: { ref: { $link: 'image-cid' }, mimeType: 'image/jpeg', size: 3 }, alt: 'Old', sourceUrl: 'https://images.test/old.jpg', caption: 'Kept' }];
-  const answer = await publishCapability.requests['com.ohmmmm.vault.getPublishPlan'].run({
-    url: new URL('https://vault.example.test/xrpc/com.ohmmmm.vault.getPublishPlan?prepare=1'), did,
-    identify: { pdsFor: async () => origin }, posts: { all: async () => [current], removed: async () => [] },
-    get: async url => new URL(url).pathname.endsWith('listRecords') ? Response.json({ records: [{ uri: `at://${did}/${DOCUMENT}/${id}`, value: toDocument(before, { did, site }) }] }) : new Response('', { status: 404 }),
-  });
-  // The publication is missing, so it is made first; the post follows as a document.
-  assert.deepEqual(answer.writes.map(write => write.collection), [PUBLICATION, undefined]);
-  const write = answer.writes[1];
-  assert.equal(write.record.$type, DOCUMENT);
-  const media = write.record.content.media[0];
-  assert.equal(media.alt, ''); assert.equal(media.caption, 'Kept'); assert.equal(media.id, 'renamed');
-  assert.equal(write.upload, undefined);
-});

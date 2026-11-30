@@ -7,7 +7,7 @@
 // whatever the site shows: putting it in front of more people is the owner's Publish, later.
 import { readFile, writeFile, mkdir } from 'node:fs/promises';
 import { basename, dirname, extname, join, posix } from 'node:path';
-import { htmlToMarkdown } from '../mirror/html-to-markdown.mjs';
+import { htmlToMarkdown } from './html-to-markdown.mjs';
 import { VaultProblem } from '../vault/core.mjs';
 import { newPostId, slugOf } from '../vault/file.mjs';
 import { appendEvents, keepVersion } from '../vault/journal.mjs';

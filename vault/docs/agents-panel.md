@@ -1,6 +1,6 @@
 # Your agents in ohm
 
-When a coding agent works with your vault through ohm's tools (Claude Code, Codex, or any agent with the `ohm-vault` MCP server), you see it in ohm and decide what it may do there. Exact contracts: [the agent reference](agents/agents-panel.md).
+When a coding agent works with your vault through ohm's tools (Claude Code, Codex, or any agent with the `ohm-vault` MCP server), you see it in ohm and decide what it may do there. Exact contracts: the agent reference.
 
 ## Why
 

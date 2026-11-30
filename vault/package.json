@@ -16,14 +16,11 @@
     "scripts",
     "feed",
     "vault",
-    "service/public/vault/publish.js",
     "mcp",
     ".mcp.json",
-    "mirror",
     "lexicons",
     "site",
     "skills",
-    "agents",
     "docs",
     ".claude-plugin",
     "AGENTS.md"
@@ -32,17 +29,12 @@
     "node": ">=22"
   },
   "scripts": {
-    "configure": "node scripts/configure.mjs",
     "lexicon": "node scripts/lexicon.mjs",
-    "import": "node scripts/import.mjs",
-    "sync": "node scripts/sync.mjs",
-    "capabilities": "node scripts/capabilities.mjs --write",
     "migrate": "node scripts/migrate.mjs",
     "publish:post": "node scripts/publish.mjs",
     "identity": "node scripts/identity.mjs",
     "posts": "node scripts/posts.mjs",
     "profile": "node scripts/profile.mjs",
-    "snapshot": "node scripts/snapshot.mjs",
     "test": "node --experimental-sqlite --test",
     "render": "node scripts/render.mjs"
   },

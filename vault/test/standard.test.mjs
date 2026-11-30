@@ -2,7 +2,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { POST } from '../feed/pds.mjs';
-import worker, { servePost } from '../feed/worker.mjs';
 import { CONTENT, DOCUMENT, fromDocument, PUBLICATION, PUBLICATION_KEY, toDocument } from '../feed/standard.mjs';
 
 const did = 'did:web:pds.example.test';
@@ -47,25 +46,3 @@ test('a post goes out as a document and comes back the same post, its own links 
   assert.equal(fromDocument({ ...titled }, { did }), null);
 });
 
-test('the website names its publication, and each post page names its document', async () => {
-  const config = { ATPROTO_DID: did, ATPROTO_PDS_ORIGIN: 'https://pds.example.test' };
-  const named = await worker.fetch(new Request(`${site}/.well-known/site.standard.publication`), config);
-  assert.deepEqual([named.status, named.headers.get('Content-Type'), await named.text()], [200, 'text/plain', `at://${did}/${PUBLICATION}/${PUBLICATION_KEY}`]);
-  // Without a DID of its own, the website names no publication.
-  assert.equal((await worker.fetch(new Request(`${site}/.well-known/site.standard.publication`), {})).status, 404);
-
-  const record = { $type: POST, title: 'Hello', slug: 'hello', label: 'Writings', form: 'writing', body: 'Words.', canonicalUrl: `${site}/posts/writings/hello`, publishedAt: '2026-01-01T00:00:00.000Z' };
-  const key = '3aaaaaaaaaaaa';
-  const get = async url => {
-    assert.equal(url.searchParams.get('collection'), DOCUMENT);
-    const held = { uri: `at://${did}/${DOCUMENT}/${key}`, value: toDocument(record, { did, site }) };
-    return Response.json(url.pathname.endsWith('listRecords') ? { records: [held] } : held);
-  };
-  const page = await servePost(new Request(`${site}/posts/writings/hello`), config, 'hello', get);
-  assert.equal(page.status, 200);
-  const html = await page.text();
-  const address = `at://${did}/${DOCUMENT}/${key}`.replace(/[.:/]/g, '\\$&');
-  assert.match(html, new RegExp(`<link rel="alternate" href="${address}">`));
-  assert.match(html, new RegExp(`<link rel="site\\.standard\\.document" href="${address}">`));
-  assert.doesNotMatch(html, /com\.ohmmmm\.post\//);
-});

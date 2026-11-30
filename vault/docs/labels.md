@@ -141,7 +141,7 @@ If the tools identify a post differently from what you meant, pass `--form`. A t
 
 ## Not sure what your labels should be
 
-You do not need a website to start. A coding agent can help you work it out. It looks at what you have so far, whether that is published posts, an export from another platform, or only an idea of what you want to make. It offers one plain starting point, `Writing`, `Photos`, and `Projects`, and then asks you questions until the structure is yours: what visitors should find first, what you call each section, what belongs together, and in what order. Point it at [the suggest-labels skill](../skills/suggest-labels/SKILL.md). To see what it reads, run `npm run --silent posts`.
+You do not need a website to start. A coding agent can help you work it out. It looks at what you have so far, whether that is published posts, an export from another platform, or only an idea of what you want to make. It offers one plain starting point, `Writing`, `Photos`, and `Projects`, and then asks you questions until the structure is yours: what visitors should find first, what you call each section, what belongs together, and in what order. Point it at the suggest-labels skill. To see what it reads, run `npm run --silent posts`.
 
 ## Where the rules live
 

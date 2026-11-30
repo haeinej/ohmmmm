@@ -1,17 +1,13 @@
 // Your own key-value store, reached from your machine with your own Wrangler login. It has the
 // shape of a Workers KV namespace, so the vault uses it exactly as the site's Worker uses the real one.
 import { spawnSync } from 'node:child_process';
-import { existsSync } from 'node:fs';
 import { mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
-import { fileURLToPath } from 'node:url';
 
-// Wrangler comes from this repository's Cirrus install when it is there, otherwise from the project
-// the command is run in.
+// Wrangler comes from the project the command is run in.
 function wrangler() {
-  const local = fileURLToPath(new URL('../cirrus/node_modules/.bin/wrangler', import.meta.url));
-  return existsSync(local) ? [local, []] : ['npx', ['--no-install', 'wrangler']];
+  return ['npx', ['--no-install', 'wrangler']];
 }
 
 // `where` says which copy of the store to use: the real one by default.

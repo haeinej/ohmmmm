@@ -66,4 +66,4 @@ The publish command writes all of this from the post: a note has no title of its
 
 The same record can become a full page, a short feed entry, or a gallery card. Your site decides which fields to show and how to lay them out. [Set up with your coding agent](set-up-with-an-agent.md)
 
-Use [Group and connect posts](group-and-connect.md) to build a series, connect related posts, or quote a passage.
+Use Group and connect posts to build a series, connect related posts, or quote a passage.

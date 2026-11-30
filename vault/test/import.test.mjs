@@ -2,14 +2,12 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import test from 'node:test';
 import { POST } from '../feed/pds.mjs';
-import { postStore } from '../service/src/store.mjs';
 import { filePost, isPostId, postFile } from '../vault/file.mjs';
 import { blobAddress, importedId, importVault, saveImported } from '../vault/import.mjs';
-import { testDatabase } from './d1.mjs';
 
 const did = 'did:web:pds.example.test';
 const context = { did, origin: 'https://pds.example.test', site: 'https://example.test', namespace: 'com.example' };
-const walk = JSON.parse(await readFile(new URL('../examples/image-text-image-video.json', import.meta.url), 'utf8'));
+const walk = JSON.parse(await readFile(new URL('./fixtures/image-text-image-video.json', import.meta.url), 'utf8'));
 const written = (slug, extra = {}) => ({
   $type: POST, body: 'Words.', publishedAt: '2026-01-01T00:00:00.000Z', canonicalUrl: `https://example.test/posts/writings/${slug}`,
   title: slug, form: 'writing', label: 'Writings', ...extra,
@@ -110,27 +108,6 @@ test('a record that cannot be a post, and a post from an older type, are handled
   assert.match(skipped.find(each => each.key === 'second-copy').why, /another post already has its slug, "first"/);
   assert.match(skipped.find(each => each.key === 'bad-label').why, /cannot hold "\/"/);
   assert.match(skipped.find(each => each.key === 'no-date').why, /no body or no date/);
-});
-
-test('bringing a vault in twice puts each post in once, and never overwrites one changed since', async () => {
-  const store = postStore(await testDatabase());
-  const send = async post => {
-    try {
-      return { status: 200, body: await store.write(did, post) };
-    } catch (problem) {
-      return { status: problem.status, body: { error: problem.code, message: problem.message } };
-    }
-  };
-  const { posts } = importVault([{ key: 'trap', value: written('trap') }, { key: 'draft', value: written('draft') }], context);
-  assert.deepEqual(await saveImported(posts, send), { saved: ['draft', 'trap'], unchanged: [], changedThere: [], refused: [] });
-  assert.deepEqual(await saveImported(posts, send), { saved: [], unchanged: ['draft', 'trap'], changedThere: [], refused: [] });
-  // The person edits one in the vault. Bringing the vault in again leaves their edit alone.
-  const trap = posts.find(each => each.key === 'trap').post;
-  const held = await store.read(did, trap.id);
-  await store.write(did, { ...held.post, title: 'Edited in the vault' }, { replaces: held.version });
-  assert.deepEqual(await saveImported(posts, send), { saved: [], unchanged: ['draft'], changedThere: ['trap'], refused: [] });
-  assert.equal((await store.read(did, trap.id)).post.title, 'Edited in the vault');
-  assert.equal((await store.tree(did)).public, 2);
 });
 
 test('a post on a page of the author\'s own design keeps that page\'s address and everything its site added', () => {
