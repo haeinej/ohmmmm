@@ -81,19 +81,37 @@ export async function connectSpace(origin = location.origin, send: typeof fetch 
 }
 
 export function createSpaceSource(connection: SpaceConnection) {
-  const { origin, token, workspaceId, did } = connection
+  const { origin, workspaceId, did } = connection
+  let token = connection.token
   const send = connection.fetch ?? fetch
   const key = () => `app-${crypto.randomUUID()}`
 
-  async function call<T>(method: string, input: Record<string, unknown>, verb: "GET" | "POST" = "GET", signal?: AbortSignal): Promise<T> {
+  // Approving and making agent keys need a grant from the last ten minutes (the service checks it).
+  // The app asks the account app for a new one from the person's sign-in, once; if that sign-in is
+  // older than ten minutes too, the person has to sign in again.
+  async function regrant() {
+    const granted = await send(new URL("/api/account/workspace-grant", origin), {
+      method: "POST", credentials: "same-origin", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ clientName: "ohm app", ttlSeconds: 12 * 3600 }),
+    }).catch(() => null)
+    if (!granted?.ok) throw new DOMException("For your security, sign in to ohm again, then try once more.", "NotAllowedError")
+    token = (await granted.json() as { token: string }).token
+    if (typeof sessionStorage !== "undefined") sessionStorage.setItem("ohm.space", JSON.stringify({ token, did, workspaceId }))
+  }
+
+  async function call<T>(method: string, input: Record<string, unknown>, verb: "GET" | "POST" = "GET", signal?: AbortSignal, fresh = false): Promise<T> {
     const url = new URL(`/xrpc/com.ohmmmm.${method}`, origin)
     const body = { workspaceId, ...input }
     if (verb === "GET") for (const [field, value] of Object.entries(body)) if (value !== undefined) url.searchParams.set(field, String(value))
+    const idempotencyKey = key()
     const response = await send(url, {
       method: verb, signal, headers: { Authorization: `Bearer ${token}`, ...(verb === "POST" ? { "Content-Type": "application/json" } : {}) },
-      ...(verb === "POST" ? { body: JSON.stringify({ ...body, idempotencyKey: key() }) } : {}),
+      ...(verb === "POST" ? { body: JSON.stringify({ ...body, idempotencyKey }) } : {}),
     })
     const answer = await response.json().catch(() => ({})) as Record<string, unknown>
+    if (!response.ok && answer.reason === "FreshAuthenticationRequired" && !fresh) {
+      await regrant()
+      return call<T>(method, input, verb, signal, true)
+    }
     if (!response.ok) throw new DOMException(String(answer.message ?? `The ohm service answered ${response.status}.`), NAMES[String(answer.error)] ?? "NetworkError")
     return answer as T
   }
