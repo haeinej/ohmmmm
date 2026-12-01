@@ -1,7 +1,7 @@
 // The side panel beside the Site view (flows/site.md): the person's profile fixed on top, then the site's content as the vault holds it, each
 // channel one row of block tiles. It stays for as long as the Site view is open. A tile opens its block over the canvas;
 // every tile can be picked up and dragged.
-import { useEffect, useState } from "react"
+import { useEffect, useRef, useState } from "react"
 import { ChevronDownIcon, ChevronLeftIcon, ChevronRightIcon, CopyIcon, LayoutGridIcon, ListTreeIcon, Maximize2Icon, Minimize2Icon, PlusIcon } from "lucide-react"
 import { notify } from "@/components/ui/notice"
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover"
@@ -248,6 +248,32 @@ function Channel({ shown, dot, color, markOf, expanded, onExpand, onOpenInner, h
   )
 }
 
+/** The card at its own size (20rem), scaled down whole when its place is narrower, so nothing inside it is cut. */
+function FitCard({ children }: { children: React.ReactNode }) {
+  const outer = useRef<HTMLDivElement>(null)
+  const inner = useRef<HTMLDivElement>(null)
+  const [fit, setFit] = useState({ scale: 1, height: 0 })
+  useEffect(() => {
+    const place = outer.current?.parentElement?.parentElement
+    if (!place || !inner.current) return
+    const measure = () => {
+      const room = place.clientWidth - 24
+      const width = inner.current!.offsetWidth
+      setFit({ scale: width && room < width ? Math.max(0.5, room / width) : 1, height: inner.current!.offsetHeight })
+    }
+    const watch = new ResizeObserver(measure)
+    watch.observe(place)
+    watch.observe(inner.current)
+    measure()
+    return () => watch.disconnect()
+  }, [])
+  return (
+    <div ref={outer} className="relative shrink-0" style={fit.scale < 1 ? { width: `${20 * fit.scale}rem`, height: fit.height * fit.scale } : undefined}>
+      <div ref={inner} className="relative w-[20rem] origin-top-left" style={fit.scale < 1 ? { transform: `scale(${fit.scale})` } : undefined}>{children}</div>
+    </div>
+  )
+}
+
 export function SiteContentPanel({ floating }: {
   /** On the canvas: the profile card floats over it, and opens downward into the rest of the panel. */
   floating?: { open: boolean; onOpen(open: boolean): void
@@ -472,10 +498,11 @@ export function SiteContentPanel({ floating }: {
     <aside aria-label="Your home" className={cn("absolute z-20 flex max-h-[calc(100%-1.5rem)] flex-col rounded-3xl transition-[background-color,box-shadow] duration-(--ohm-duration-open) ease-(--ohm-ease-out)",
       // Open, a white panel grows around the card; the card itself keeps its size.
       // The panel's padding is taken from its place, so the card sits exactly where it does when folded.
-      floating.open ? "top-1 left-1 bg-card p-2 shade-4" : "top-3 left-3 w-[20rem]")}
+      floating.open ? "top-1 left-1 max-w-[calc(100%-0.5rem)] bg-card p-2 shade-4" : "top-3 left-3 max-w-[calc(100%-1.5rem)]")}
       style={floating.open ? { width: floating.width } : undefined}>
 
-      <div className="relative w-[20rem] shrink-0">
+      {/* On a narrow screen the whole card is scaled to the room there is, as the feed draws it, rather than running off the edge. */}
+      <FitCard>
         <ProfileCard />
         {/* A dropdown at the card's bottom right corner: your home opens down from the card, and folds back. */}
         <button type="button" aria-expanded={floating.open} aria-label={floating.open ? "Fold your home into the card" : "Expand your home"}
@@ -483,7 +510,7 @@ export function SiteContentPanel({ floating }: {
           className="absolute right-3 bottom-3 z-10 inline-flex size-8 items-center justify-center rounded-full bg-white/15 text-white outline-none transition-[background-color,transform] duration-(--ohm-duration-press) hover:bg-white/25 focus-visible:ring-2 focus-visible:ring-white/60 active:scale-(--ohm-press-scale)">
           <Icon icon={ChevronDownIcon} size="sm" className={cn("transition-transform duration-(--ohm-duration-state) ease-(--ohm-ease-out)", floating.open && "rotate-180")} />
         </button>
-      </div>
+      </FitCard>
       {/* The right edge: drag it to make the open panel wider, as wide as half the window. */}
       {floating.open && (
         <span role="separator" aria-orientation="vertical" aria-label="Resize your home" title="Drag to widen"

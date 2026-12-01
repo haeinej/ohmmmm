@@ -30,6 +30,7 @@ function fakeHome(initial: Record<string, string>, journal: { events: unknown[];
     const method = init.method ?? "GET"
     calls.push(`${method} ${url.pathname}${url.search ? `?${url.searchParams.get("path") ?? url.searchParams.get("channel")}` : ""}`)
     if (url.pathname === "/vault/journal") return json(200, journal)
+    if (url.pathname === "/vault/keys") return json(200, { browsers: [], agents: [{ name: "claude-code", made: "2026-11-20T10:00:00.000Z" }], shared: false })
     if (url.pathname === "/vault/visibility") {
       const { path, to, asked } = JSON.parse(String(init.body)) as { path: string; to: string; asked?: string }
       if (asked) calls.push(`asked by ${asked}`)
@@ -355,4 +356,12 @@ test("a key the bridge no longer takes says how to pair again", async t => {
   globalThis.fetch = (async () => new Response(JSON.stringify({ error: "This is the agent key." }), { status: 403, headers: { "Content-Type": "application/json" } })) as typeof fetch
   t.after(() => { globalThis.fetch = realFetch })
   await assert.rejects(createLocalSource(bridge), (problem: unknown) => problem instanceof DOMException && problem.name === "NotAllowedError" && problem.message === UNPAIRED)
+})
+
+test("the Agents panel lists the agents that hold a key to the home; stopping one is done on this computer", async t => {
+  const { source } = await withHome(t)
+  const agents = await source.agents.list()
+  assert.deepEqual(agents.map(each => [each.agent, each.state, each.firstSeen]), [["agent:claude-code", "active", "2026-11-20T10:00:00.000Z"]])
+  assert.deepEqual(await source.agents.approvals(), [])
+  await assert.rejects(source.agents.setState("agent:claude-code", "paused"), (problem: DOMException) => problem.name === "NotSupportedError" && /ohm agents remove claude-code/.test(problem.message))
 })
