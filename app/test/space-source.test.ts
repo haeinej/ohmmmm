@@ -68,3 +68,28 @@ test("channels and the cortex are units too; friends-only is refused plainly", {
   await assert.rejects(source.saveBlock({ id: "3n3aaaaaaaaad", layer: "friends", store: "block" }, block("3n3aaaaaaaaad", "Shared", "x"), null), { name: "NotSupportedError" })
   await assert.rejects(source.channels.move("notes", "elsewhere", null), { name: "NotSupportedError" })
 })
+
+test("approving with a grant older than ten minutes asks for a new grant once, then retries", async () => {
+  const { createSpaceSource } = await import("../src/data/space-source")
+  const seen: string[] = []
+  let signedInRecently = true
+  const fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
+    const url = new URL(String(input))
+    const bearer = new Headers(init?.headers).get("Authorization")
+    seen.push(`${url.pathname} ${bearer ?? "cookie"}`)
+    if (url.pathname === "/api/account/workspace-grant") return signedInRecently ? Response.json({ token: "fresh-token" }) : Response.json({ code: "SESSION_NOT_FRESH" }, { status: 403 })
+    if (bearer === "Bearer old-token") return Response.json({ error: "Forbidden", message: "Managing grants needs a recent grant", reason: "FreshAuthenticationRequired" }, { status: 403 })
+    return Response.json({ proposal: { state: "approved" } })
+  }) as typeof globalThis.fetch
+  const source = createSpaceSource({ origin: "http://ohm.test", token: "old-token", did: "did:web:someone.example.test", workspaceId: "ws_1", fetch })
+  await source.agents.answer("prop_1", true)
+  assert.deepEqual(seen, [
+    "/xrpc/com.ohmmmm.space.answerProposal Bearer old-token",
+    "/api/account/workspace-grant cookie",
+    "/xrpc/com.ohmmmm.space.answerProposal Bearer fresh-token",
+  ])
+
+  signedInRecently = false
+  const stale = createSpaceSource({ origin: "http://ohm.test", token: "old-token", did: "did:web:someone.example.test", workspaceId: "ws_1", fetch })
+  await assert.rejects(stale.agents.answer("prop_1", true), { name: "NotAllowedError", message: /sign in to ohm again/ })
+})
